@@ -111,10 +111,11 @@ class InfusionLoader {
     return Directory.systemTemp.path;
   }
 
+  static const String version = '1.1.0';
+
   static Uri _defaultUrl(String filename) {
     return Uri.parse(
-        'https://github.com/dooapps/infusion/releases/download/v1.0.0/' +
-            filename);
+        'https://github.com/dooapps/infusion/releases/download/v$version/$filename');
   }
 
   static Future<List<int>> _download(Uri url) async {
