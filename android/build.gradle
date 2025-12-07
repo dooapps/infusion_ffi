@@ -7,7 +7,7 @@ buildscript {
         mavenCentral()
     }
     dependencies {
-        classpath "com.android.tools.build:gradle:8.5.2"
+        classpath "com.android.tools.build:gradle:8.2.1"
     }
 }
 
@@ -41,7 +41,7 @@ tasks.register('cargoBuild', Exec) {
     // Basic setup assuming 'cargo' and 'rustup' are in PATH or handled by env.
     // In a real production setup, use the mozilla/cargo-ndk-android-gradle plugin.
     // Here we assume the user has set up targets.
-    commandLine 'sh', '-c', 'cd ../../../ && ./scripts/build_sdks.sh && cp -r android/infusion-ffi/src/main/jniLibs/ packages/infusion_ffi/android/src/main/jniLibs/'
+    commandLine 'sh', '-c', 'cd ../../../ && ./scripts/build_sdks.sh && rm -rf packages/infusion_ffi/android/src/main/jniLibs && mkdir -p packages/infusion_ffi/android/src/main/jniLibs && cp -R android/infusion-ffi/src/main/jniLibs/ packages/infusion_ffi/android/src/main/jniLibs/'
 }
 
 preBuild.dependsOn cargoBuild
