@@ -1,4 +1,4 @@
-group "dev.dooapps.infusion_ffi"
+group "com.finbberlink.infusion_ffi"
 version "0.1.0"
 
 buildscript {
@@ -14,7 +14,7 @@ buildscript {
 apply plugin: "com.android.library"
 
 android {
-    namespace "dev.dooapps.infusion_ffi"
+    namespace "com.finbberlink.infusion_ffi"
     compileSdk 34
     defaultConfig {
         minSdk 21
