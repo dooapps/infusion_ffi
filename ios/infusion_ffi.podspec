@@ -9,12 +9,23 @@ Pod::Spec.new do |s|
   s.source           = { :git => 'https://github.com/dooapps/infusion.git', :tag => 'v0.1.0' }
 
   s.source_files = 'Classes/**/*'
-  # Build from source via script
-  s.script_phase = {
-    :name => 'Build Rust',
-    :script => 'cd "${PODS_TARGET_SRCROOT}/../../.." && chmod +x scripts/build_sdks.sh && ./scripts/build_sdks.sh && cp -R build/InfusionFFI.xcframework ${PODS_TARGET_SRCROOT}/',
-    :execution_position => :before_compile
-  }
+  
+  # Download prebuilt XCFramework from GitHub Releases
+  s.prepare_command = <<-CMD
+    VERSION="1.0.0"
+    URL="https://github.com/dooapps/infusion/releases/download/v$VERSION/InfusionFFI.xcframework.zip"
+    ZIP_FILE="InfusionFFI.xcframework.zip"
+    
+    if [ ! -d "InfusionFFI.xcframework" ]; then
+      echo "Downloading InfusionFFI.xcframework from $URL"
+      curl -L -o "$ZIP_FILE" "$URL"
+      unzip -q "$ZIP_FILE"
+      rm "$ZIP_FILE"
+    else
+      echo "InfusionFFI.xcframework already exists."
+    fi
+  CMD
+
   s.vendored_frameworks = 'InfusionFFI.xcframework'
 
   s.platform     = :ios, '12.0'

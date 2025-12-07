@@ -113,7 +113,7 @@ class InfusionLoader {
 
   static Uri _defaultUrl(String filename) {
     return Uri.parse(
-        'https://github.com/dooapps/infusion/releases/download/v0.1.0/' +
+        'https://github.com/dooapps/infusion/releases/download/v1.0.0/' +
             filename);
   }
 

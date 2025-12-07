@@ -2,16 +2,16 @@
 
 Public Flutter FFI plugin for Infusion without Rust sources.
 
-- Android: links prebuilt AAR from Maven (com.dooapps:infusion-ffi:0.1.0)
-- iOS: links prebuilt `.xcframework` via CocoaPods (InfusionFFI 0.1.0)
-- Desktop: downloads prebuilt binaries from GitHub Releases on first use
+- Android: downloads prebuilt AAR from GitHub Releases v1.0.0
+- iOS: downloads prebuilt `.xcframework` from GitHub Releases v1.0.0 during pod install
+- Desktop: downloads prebuilt binaries from GitHub Releases v1.0.0 on first use
 
 Core code remains private. This repository exposes only the public Dart/Flutter wrapper and minimal platform glue.
 
 ## Usage
 ```yaml
 dependencies:
-  infusion_ffi: ^0.1.0
+  infusion_ffi: ^1.0.0
 ```
 
 On desktop, ensure releases host platform binaries named:
