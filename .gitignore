@@ -1,0 +1,11 @@
+.dart_tool/
+.packages
+build/
+.pub-cache/
+.idea/
+.vscode/
+.DS_Store
+**/*.dylib
+**/*.so
+**/*.dll
+**/*.zip

@@ -1,0 +1,47 @@
+group "dev.dooapps.infusion_ffi"
+version "0.1.0"
+
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath "com.android.tools.build:gradle:8.5.2"
+    }
+}
+
+apply plugin: "com.android.library"
+
+android {
+    namespace "dev.dooapps.infusion_ffi"
+    compileSdk 34
+    defaultConfig {
+        minSdk 21
+        ndk {
+            abiFilters "arm64-v8a", "armeabi-v7a", "x86_64"
+        }
+    }
+    sourceSets {
+        main.java.srcDirs += "src/main/kotlin"
+    }
+}
+
+repositories {
+    google()
+    mavenCentral()
+}
+
+dependencies {
+    // Build from source
+}
+
+// Minimal Cargo build integration
+tasks.register('cargoBuild', Exec) {
+    // Basic setup assuming 'cargo' and 'rustup' are in PATH or handled by env.
+    // In a real production setup, use the mozilla/cargo-ndk-android-gradle plugin.
+    // Here we assume the user has set up targets.
+    commandLine 'sh', '-c', 'cd ../../../ && ./scripts/build_sdks.sh && cp -r android/infusion-ffi/src/main/jniLibs/ packages/infusion_ffi/android/src/main/jniLibs/'
+}
+
+preBuild.dependsOn cargoBuild
