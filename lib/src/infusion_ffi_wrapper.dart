@@ -5,10 +5,21 @@ import 'package:infusion_ffi/src/infusion_native.dart';
 ///
 /// This keeps the adapter API stable and decoupled from raw FFI shapes.
 class InfusionFFI {
-  Future<void> init({required String aead, required String sig}) async {
+  Future<void> init({
+    required String encKeyHex,
+    required String signSeedHex,
+    String? authorPubHex,
+    String? ownerPubHex,
+    String? requesterPubHex,
+    String alg = 'ChaCha20',
+  }) async {
     await InfusionNative.init({
-      'aead': aead,
-      'sig': sig,
+      'alg': alg,
+      'enc_key_hex': encKeyHex,
+      'sign_seed_hex': signSeedHex,
+      if (authorPubHex != null) 'author_pub_hex': authorPubHex,
+      if (ownerPubHex != null) 'owner_pub_hex': ownerPubHex,
+      if (requesterPubHex != null) 'requester_pub_hex': requesterPubHex,
     });
   }
 
@@ -46,6 +57,10 @@ class InfusionFFI {
       expiresAtUnix: expTs,
       delegatePub32: delegatedPub32,
     );
+  }
+
+  Future<Uint8List> deriveKey(Uint8List contextInfo) async {
+    return InfusionNative.deriveKey(contextInfo);
   }
 
   // Detailed verification result to expose native reason code and CID.

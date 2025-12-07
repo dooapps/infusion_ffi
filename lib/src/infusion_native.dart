@@ -242,4 +242,33 @@ class InfusionNative {
     pkgffi.calloc.free(outBuf);
     return tok;
   }
+  static Future<Uint8List> deriveKey(Uint8List contextInfo) async {
+    final lib = await InfusionLoader.load();
+    final f = lib.lookupFunction<_derive_key_c, _derive_key_d>('infusion_derive_key');
+    final outKey = pkgffi.calloc<ffi.Uint8>(32);
+    final infoSlice = _slice(contextInfo);
+    
+    final rc = f(infoSlice, outKey);
+    
+    _freeSlice(infoSlice);
+    
+    if (rc != 0) {
+      pkgffi.calloc.free(outKey);
+      throw StateError(_lastError(lib));
+    }
+    
+    final key = Uint8List.fromList(outKey.asTypedList(32));
+    pkgffi.calloc.free(outKey);
+    return key;
+  }
 }
+
+typedef _derive_key_c = ffi.Int32 Function(
+  _InfSlice,
+  ffi.Pointer<ffi.Uint8>,
+);
+typedef _derive_key_d = int Function(
+  _InfSlice,
+  ffi.Pointer<ffi.Uint8>,
+);
+
