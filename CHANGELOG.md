@@ -1,4 +1,12 @@
-## 1.1.0
+## 1.2.0
+> **BREAKING CHANGES**: The FFI architecture has moved from a global singleton to instance-based `VaultContext` handles.
+
+- **Breaking (Rust/FFI)**: `infusion_init` is replaced by `infusion_new` which returns a pointer. All other functions now accept this pointer context.
+- **Breaking (Dart)**: `InfusionFFI` class is now instance-based. Use `InfusionFFI.create()` to initialize a vault and `dispose()` to free it.
+- **New Feature**: Added BIP-39 mnemonic generation (`mnemonicGenerate`) and restoration (`mnemonicRestore`) functions.
+- **Internal**: Refactored core to use `tiny-bip39` 1.0.
+
+
 
 - Added `infusion_derive_key` (FFI) for deriving sub-keys (e.g. Hive encryption) from the master seed.
 - Aligned `init` parameters to accept hex-encoded `enc_key` and `sign_seed` matching Rust FFI.

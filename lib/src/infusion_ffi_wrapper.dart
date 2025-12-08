@@ -1,11 +1,20 @@
 import 'dart:typed_data';
+import 'dart:convert';
+import 'dart:ffi' as ffi;
 import 'package:infusion_ffi/src/infusion_native.dart';
 
 /// Thin, Dart-friendly wrapper over [InfusionNative].
 ///
-/// This keeps the adapter API stable and decoupled from raw FFI shapes.
+/// This wrapper now manages the lifecycle of a `VaultContext` handle.
+/// You must call [dispose] when done.
 class InfusionFFI {
-  Future<void> init({
+  ffi.Pointer<VaultContext> _handle;
+  bool _disposed = false;
+
+  InfusionFFI._(this._handle);
+
+  /// Creates a new InfusionFFI instance with an active VaultContext.
+  static Future<InfusionFFI> create({
     required String encKeyHex,
     required String signSeedHex,
     String? authorPubHex,
@@ -13,7 +22,7 @@ class InfusionFFI {
     String? requesterPubHex,
     String alg = 'ChaCha20',
   }) async {
-    await InfusionNative.init({
+    final ptr = await InfusionNative.newVault({
       'alg': alg,
       'enc_key_hex': encKeyHex,
       'sign_seed_hex': signSeedHex,
@@ -21,6 +30,19 @@ class InfusionFFI {
       if (ownerPubHex != null) 'owner_pub_hex': ownerPubHex,
       if (requesterPubHex != null) 'requester_pub_hex': requesterPubHex,
     });
+    return InfusionFFI._(ptr);
+  }
+
+  /// Frees the underlying VaultContext memory. 
+  /// Must be called when the vault is no longer needed.
+  Future<void> dispose() async {
+    if (_disposed) return;
+    await InfusionNative.freeVault(_handle);
+    _disposed = true;
+  }
+
+  void _checkDisposed() {
+    if (_disposed) throw StateError('InfusionFFI already disposed');
   }
 
   Future<Uint8List> seal({
@@ -28,7 +50,9 @@ class InfusionFFI {
     Uint8List? aad,
     required int policyId,
   }) async {
+    _checkDisposed();
     final (frame, _) = await InfusionNative.seal(
+      ctx: _handle,
       policyId: policyId,
       metaJson: aad ?? Uint8List(0),
       plaintext: data,
@@ -37,12 +61,14 @@ class InfusionFFI {
   }
 
   Future<bool> verify(Uint8List frame) async {
+    // Verify is stateless, but we expose it here for convenience.
     final vr = await verifyDetailed(frame);
     return vr.ok;
   }
 
   Future<Uint8List> open(Uint8List frame, {Uint8List? capToken}) async {
-    return InfusionNative.open(frame, token: capToken);
+    _checkDisposed();
+    return InfusionNative.open(ctx: _handle, frame: frame, token: capToken);
   }
 
   Future<Uint8List> issueCap({
@@ -51,7 +77,9 @@ class InfusionFFI {
     required int expTs,
     required Uint8List delegatedPub32,
   }) async {
+    _checkDisposed();
     return InfusionNative.capIssue(
+      ctx: _handle,
       scopeCid32: scopeCid,
       rights: rights,
       expiresAtUnix: expTs,
@@ -60,10 +88,28 @@ class InfusionFFI {
   }
 
   Future<Uint8List> deriveKey(Uint8List contextInfo) async {
-    return InfusionNative.deriveKey(contextInfo);
+    _checkDisposed();
+    return InfusionNative.deriveKey(ctx: _handle, contextInfo: contextInfo);
+  }
+
+  /// Computes a deterministic blind index for a search term.
+  /// Result is a 32-byte hash (HMAC-SHA256) keyed by a derived index key.
+  Future<Uint8List> blindIndex(String term) async {
+    _checkDisposed();
+    return InfusionNative.blindIndex(ctx: _handle, term: term);
+  }
+
+  static Future<String> mnemonicGenerate({int wordCount = 12}) {
+    return InfusionNative.mnemonicGenerate(wordCount);
+  }
+
+  static Future<String> mnemonicRestore(String phrase) {
+    final bytes = Uint8List.fromList(utf8.encode(phrase));
+    return InfusionNative.mnemonicRestore(bytes);
   }
 
   // Detailed verification result to expose native reason code and CID.
+  // Warning: This verify is stateless and does not check against the vault context.
   Future<VerifyResult> verifyDetailed(Uint8List frame) async {
     final (ok, code, cid) = await InfusionNative.verify(frame);
     return VerifyResult(ok: ok, code: code, cid: cid);
