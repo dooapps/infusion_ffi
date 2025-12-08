@@ -35,7 +35,7 @@ repositories {
 // Download prebuilt AAR from GitHub Releases
 tasks.register('downloadArtifacts') {
     doLast {
-        def version = "1.0.0" // Ensure this matches pubspec version
+        def version = "1.2.0" // Ensure this matches pubspec version
         def artifactUrl = "https://github.com/dooapps/infusion/releases/download/v${version}/infusion-ffi-release.aar"
         def outputDir = file("libs")
         def outputFile = file("libs/infusion-ffi-release.aar")
