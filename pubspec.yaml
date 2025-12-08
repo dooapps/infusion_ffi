@@ -1,6 +1,6 @@
 name: infusion_ffi
 description: Public Flutter FFI plugin for Infusion (core closed-source). Mobile uses prebuilt AAR/Pod; desktop downloads prebuilt binaries from GitHub Releases.
-version: 1.2.1
+version: 1.2.2
 homepage: https://github.com/dooapps/infusion
 environment:
   sdk: ">=3.2.0 <4.0.0"

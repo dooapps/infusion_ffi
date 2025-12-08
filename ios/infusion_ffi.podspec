@@ -12,7 +12,7 @@ Pod::Spec.new do |s|
   
   # Download prebuilt XCFramework from GitHub Releases
   s.prepare_command = <<-CMD
-    VERSION="1.2.1"
+    VERSION="1.2.2"
     URL="https://github.com/dooapps/infusion/releases/download/v$VERSION/InfusionFFI.xcframework.zip"
     ZIP_FILE="InfusionFFI.xcframework.zip"
     
