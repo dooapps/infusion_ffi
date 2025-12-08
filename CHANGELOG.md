@@ -12,6 +12,14 @@
 - Aligned `init` parameters to accept hex-encoded `enc_key` and `sign_seed` matching Rust FFI.
 - Added `InfusionManager` logic for IP Vault identity management.
 
+## 1.2.4
+- Fixed incorrect version in binary download URL (re-release).
+
+## 1.2.3
+- Fixed incorrect version in binary download URL.
+
+## 1.0.0 (History)
+
 ## 1.0.0
 
 - Initial release.

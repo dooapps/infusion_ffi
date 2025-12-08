@@ -111,7 +111,7 @@ class InfusionLoader {
     return Directory.systemTemp.path;
   }
 
-  static const String version = '1.1.0';
+  static const String version = '1.2.4';
 
   static Uri _defaultUrl(String filename) {
     return Uri.parse(
