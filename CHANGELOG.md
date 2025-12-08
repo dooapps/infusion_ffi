@@ -1,3 +1,6 @@
+## 1.2.3
+- Fixed incorrect version in binary download URL.
+
 ## 1.2.0
 > **BREAKING CHANGES**: The FFI architecture has moved from a global singleton to instance-based `VaultContext` handles.
 
