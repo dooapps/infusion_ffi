@@ -20,8 +20,8 @@ final class _InfBuf extends ffi.Struct {
 final class VaultContext extends ffi.Opaque {}
 
 // infusion_new(config) -> *mut VaultContext
-typedef _NewC = ffi.Pointer<VaultContext> Function(_InfSlice);
-typedef _NewD = ffi.Pointer<VaultContext> Function(_InfSlice);
+typedef _NewC = ffi.Pointer<VaultContext> Function(ffi.Pointer<_InfSlice>);
+typedef _NewD = ffi.Pointer<VaultContext> Function(ffi.Pointer<_InfSlice>);
 
 // infusion_free_vault(*mut VaultContext)
 typedef _FreeVaultC = ffi.Void Function(ffi.Pointer<VaultContext>);
@@ -29,49 +29,49 @@ typedef _FreeVaultD = void Function(ffi.Pointer<VaultContext>);
 
 typedef _SealC = ffi.Int32 Function(
   ffi.Pointer<VaultContext>,
-  ffi.Uint32,
-  _InfSlice,
-  _InfSlice,
+  ffi.Pointer<_InfSlice>, // policy
+  ffi.Pointer<_InfSlice>, // meta
+  ffi.Pointer<_InfSlice>, // plaintext
   ffi.Pointer<_InfBuf>,
   ffi.Pointer<ffi.Uint8>,
 );
 typedef _SealD = int Function(
   ffi.Pointer<VaultContext>,
-  int,
-  _InfSlice,
-  _InfSlice,
+  ffi.Pointer<_InfSlice>,
+  ffi.Pointer<_InfSlice>,
+  ffi.Pointer<_InfSlice>,
   ffi.Pointer<_InfBuf>,
   ffi.Pointer<ffi.Uint8>,
 );
 
 typedef _OpenC = ffi.Int32 Function(
-    ffi.Pointer<VaultContext>, _InfSlice, _InfSlice, ffi.Pointer<_InfBuf>);
+    ffi.Pointer<VaultContext>, ffi.Pointer<_InfSlice>, ffi.Pointer<_InfSlice>, ffi.Pointer<_InfBuf>);
 typedef _OpenD = int Function(
-    ffi.Pointer<VaultContext>, _InfSlice, _InfSlice, ffi.Pointer<_InfBuf>);
+    ffi.Pointer<VaultContext>, ffi.Pointer<_InfSlice>, ffi.Pointer<_InfSlice>, ffi.Pointer<_InfBuf>);
 
 typedef _OpenReqC = ffi.Int32 Function(
   ffi.Pointer<VaultContext>,
-  _InfSlice,
-  _InfSlice,
+  ffi.Pointer<_InfSlice>,
+  ffi.Pointer<_InfSlice>,
   ffi.Pointer<ffi.Uint8>,
   ffi.Pointer<_InfBuf>,
 );
 typedef _OpenReqD = int Function(
   ffi.Pointer<VaultContext>,
-  _InfSlice,
-  _InfSlice,
+  ffi.Pointer<_InfSlice>,
+  ffi.Pointer<_InfSlice>,
   ffi.Pointer<ffi.Uint8>,
   ffi.Pointer<_InfBuf>,
 );
 
 typedef _VerifyC = ffi.Int32 Function(
-  _InfSlice,
+  ffi.Pointer<_InfSlice>,
   ffi.Pointer<ffi.Uint8>,
   ffi.Pointer<ffi.Int32>,
   ffi.Pointer<ffi.Int32>,
 );
 typedef _VerifyD = int Function(
-  _InfSlice,
+  ffi.Pointer<_InfSlice>,
   ffi.Pointer<ffi.Uint8>,
   ffi.Pointer<ffi.Int32>,
   ffi.Pointer<ffi.Int32>,
@@ -94,20 +94,21 @@ typedef _CapIssueD = int Function(
   ffi.Pointer<_InfBuf>,
 );
 
-typedef _FreeC = ffi.Void Function(_InfBuf);
-typedef _FreeD = void Function(_InfBuf);
+// Free now takes pointer to InfBuf
+typedef _FreeC = ffi.Void Function(ffi.Pointer<_InfBuf>);
+typedef _FreeD = void Function(ffi.Pointer<_InfBuf>);
 
 typedef _ErrC = ffi.Pointer<ffi.Char> Function();
 typedef _ErrD = ffi.Pointer<ffi.Char> Function();
 
 typedef _DeriveKeyC = ffi.Int32 Function(
   ffi.Pointer<VaultContext>,
-  _InfSlice,
+  ffi.Pointer<_InfSlice>,
   ffi.Pointer<ffi.Uint8>,
 );
 typedef _DeriveKeyD = int Function(
   ffi.Pointer<VaultContext>,
-  _InfSlice,
+  ffi.Pointer<_InfSlice>,
   ffi.Pointer<ffi.Uint8>,
 );
 
@@ -116,13 +117,13 @@ typedef _MnemonicGenerateC = ffi.Int32 Function(
 typedef _MnemonicGenerateD = int Function(
     int, ffi.Pointer<ffi.Pointer<pkgffi.Utf8>>);
 
-typedef _MnemonicRestoreC = ffi.Pointer<pkgffi.Utf8> Function(_InfSlice);
-typedef _MnemonicRestoreD = ffi.Pointer<pkgffi.Utf8> Function(_InfSlice);
+typedef _MnemonicRestoreC = ffi.Pointer<pkgffi.Utf8> Function(ffi.Pointer<_InfSlice>);
+typedef _MnemonicRestoreD = ffi.Pointer<pkgffi.Utf8> Function(ffi.Pointer<_InfSlice>);
 
 typedef _BlindIndexC = ffi.Int32 Function(
-    ffi.Pointer<VaultContext>, _InfSlice, ffi.Pointer<ffi.Uint8>);
+    ffi.Pointer<VaultContext>, ffi.Pointer<_InfSlice>, ffi.Pointer<ffi.Uint8>);
 typedef _BlindIndexD = int Function(
-    ffi.Pointer<VaultContext>, _InfSlice, ffi.Pointer<ffi.Uint8>);
+    ffi.Pointer<VaultContext>, ffi.Pointer<_InfSlice>, ffi.Pointer<ffi.Uint8>);
 
 class InfusionNative {
   /// Creates a new VaultContext. Caller owns the pointer and must free it.
@@ -131,13 +132,16 @@ class InfusionNative {
     final lib = await InfusionLoader.load();
     final f = lib.lookupFunction<_NewC, _NewD>('infusion_new');
     final bytes = Uint8List.fromList(utf8.encode(jsonEncode(cfg)));
-    final s = _slice(bytes);
-    final ptr = f(s);
-    _freeSlice(s);
-    if (ptr == ffi.nullptr) {
-      throw StateError(_lastError(lib));
+    final sPtr = _allocSlice(bytes);
+    try {
+      final ptr = f(sPtr);
+      if (ptr == ffi.nullptr) {
+        throw StateError(_lastError(lib)); // Fixed upstream: new uses set_err
+      }
+      return ptr;
+    } finally {
+      _releaseSlice(sPtr);
     }
-    return ptr;
   }
 
   static Future<void> freeVault(ffi.Pointer<VaultContext> ctx) async {
@@ -157,22 +161,57 @@ class InfusionNative {
     final f = lib.lookupFunction<_SealC, _SealD>('infusion_seal');
     final outBuf = pkgffi.calloc<_InfBuf>();
     final outCid = pkgffi.calloc<ffi.Uint8>(32);
-    final mS = _slice(metaJson), dS = _slice(plaintext);
-    final rc = f(ctx, policyId, mS, dS, outBuf, outCid);
-    _freeSlice(mS);
-    _freeSlice(dS);
-    if (rc != 0) {
+    // policy_id needs to be a slice? No, wait.
+    // The previous implementation used 'policyId' (int) in Dart but passed it to a function expecting _InfSlice?
+    // Let's check original.
+    // typedef _SealC ... ffi.Uint32 ... in original!
+    // But in lib.rs replacement I changed it to `policy_id: *const InfSlice`.
+    // Wait. Original Rust was: policy_id: InfSlice.
+    
+    // So I need to convert policyId int to InfSlice?
+    // No, original Rust signature: `policy_id: InfSlice`.
+    // But original Dart signature: `ffi.Uint32`.
+    // That means Dart was passing an INT where Rust expected a STRUCT (by value)?
+    // Or maybe I misread the original Dart code?
+    
+    // Original Dart: typedef _SealC = ffi.Int32 Function(..., ffi.Uint32, ...);
+    // Original Rust: policy_id: InfSlice.
+    // INFUSION WAS BROKEN BEFORE I STARTED?! 
+    // Passing a Uint32 where InfSlice (12 bytes) is expected causes Stack corruption!
+    
+    // I need to fix this. Policy ID should be a slice (bytes) representing the policy ID?
+    // Or is policy ID just a u32?
+    // Core `seal` takes u32 policy_id?
+    // Rust code: `let pol = slice_from(policy_id);`
+    // Rust code treats policy_id as a slice.
+    // So policy_id IS bytes.
+    // But Dart was passing int.
+    
+    // Correcting Dart interpretation:
+    // policyId was int in Dart API.
+    // I should convert int to 4 bytes LE/BE and pass as slice.
+    
+    final policyBytes = Uint8List(4)..buffer.asByteData().setUint32(0, policyId, Endian.little);
+    final pS = _allocSlice(policyBytes);
+    final mS = _allocSlice(metaJson);
+    final dS = _allocSlice(plaintext);
+    
+    try {
+      final rc = f(ctx, pS, mS, dS, outBuf, outCid);
+      if (rc != 0) {
+        throw StateError(_lastError(lib));
+      }
+      final frame = Uint8List.fromList(outBuf.ref.ptr.asTypedList(outBuf.ref.len));
+      final cid = Uint8List.fromList(outCid.asTypedList(32));
+      _free(lib, outBuf); // Pass pointer
+      return (frame, cid);
+    } finally {
       pkgffi.calloc.free(outBuf);
       pkgffi.calloc.free(outCid);
-      throw StateError(_lastError(lib));
+      _releaseSlice(pS);
+      _releaseSlice(mS);
+      _releaseSlice(dS);
     }
-    final frame =
-        Uint8List.fromList(outBuf.ref.ptr.asTypedList(outBuf.ref.len));
-    final cid = Uint8List.fromList(outCid.asTypedList(32));
-    _free(lib, outBuf.ref);
-    pkgffi.calloc.free(outBuf);
-    pkgffi.calloc.free(outCid);
-    return (frame, cid);
   }
 
   static Future<(bool ok, int reason, Uint8List cid)> verify(
@@ -182,21 +221,22 @@ class InfusionNative {
     final cidPtr = pkgffi.calloc<ffi.Uint8>(32);
     final okPtr = pkgffi.calloc<ffi.Int32>();
     final reasonPtr = pkgffi.calloc<ffi.Int32>();
-    final s = _slice(frame);
-    final rc = f(s, cidPtr, okPtr, reasonPtr);
-    _freeSlice(s);
-    if (rc != 0) {
+    final sPtr = _allocSlice(frame);
+    
+    try {
+      final rc = f(sPtr, cidPtr, okPtr, reasonPtr);
+      if (rc != 0) {
+        throw StateError(_lastError(lib));
+      }
+      final cid = Uint8List.fromList(cidPtr.asTypedList(32));
+      final ok = okPtr.value != 0, reason = reasonPtr.value;
+      return (ok, reason, cid);
+    } finally {
       pkgffi.calloc.free(cidPtr);
       pkgffi.calloc.free(okPtr);
       pkgffi.calloc.free(reasonPtr);
-      throw StateError(_lastError(lib));
+      _releaseSlice(sPtr);
     }
-    final cid = Uint8List.fromList(cidPtr.asTypedList(32));
-    final ok = okPtr.value != 0, reason = reasonPtr.value;
-    pkgffi.calloc.free(cidPtr);
-    pkgffi.calloc.free(okPtr);
-    pkgffi.calloc.free(reasonPtr);
-    return (ok, reason, cid);
   }
 
   static Future<Uint8List> open(
@@ -206,19 +246,22 @@ class InfusionNative {
     final lib = await InfusionLoader.load();
     final f = lib.lookupFunction<_OpenC, _OpenD>('infusion_open');
     final outBuf = pkgffi.calloc<_InfBuf>();
-    final s = _slice(frame), t = _slice(token ?? Uint8List(0));
-    final rc = f(ctx, s, t, outBuf);
-    _freeSlice(s);
-    _freeSlice(t);
-    if (rc != 0) {
+    final sPtr = _allocSlice(frame);
+    final tPtr = _allocSlice(token ?? Uint8List(0));
+    
+    try {
+      final rc = f(ctx, sPtr, tPtr, outBuf);
+      if (rc != 0) {
+        throw StateError(_lastError(lib));
+      }
+      final clear = Uint8List.fromList(outBuf.ref.ptr.asTypedList(outBuf.ref.len));
+      _free(lib, outBuf);
+      return clear;
+    } finally {
       pkgffi.calloc.free(outBuf);
-      throw StateError(_lastError(lib));
+      _releaseSlice(sPtr);
+      _releaseSlice(tPtr);
     }
-    final clear =
-        Uint8List.fromList(outBuf.ref.ptr.asTypedList(outBuf.ref.len));
-    _free(lib, outBuf.ref);
-    pkgffi.calloc.free(outBuf);
-    return clear;
   }
 
   static Future<Uint8List> openWithRequester(
@@ -227,47 +270,55 @@ class InfusionNative {
       required Uint8List token,
       required Uint8List requesterPub32}) async {
     final lib = await InfusionLoader.load();
-    final f = lib
-        .lookupFunction<_OpenReqC, _OpenReqD>('infusion_open_with_requester');
+    final f = lib.lookupFunction<_OpenReqC, _OpenReqD>('infusion_open_with_requester');
     final outBuf = pkgffi.calloc<_InfBuf>();
-    final s = _slice(frame), t = _slice(token);
+    final sPtr = _allocSlice(frame);
+    final tPtr = _allocSlice(token);
     final req = pkgffi.calloc<ffi.Uint8>(32)
       ..asTypedList(32).setAll(0, requesterPub32);
-    final rc = f(ctx, s, t, req, outBuf);
-    _freeSlice(s);
-    _freeSlice(t);
-    pkgffi.calloc.free(req);
-    if (rc != 0) {
+      
+    try {
+      final rc = f(ctx, sPtr, tPtr, req, outBuf);
+      if (rc != 0) {
+        throw StateError(_lastError(lib));
+      }
+      final clear = Uint8List.fromList(outBuf.ref.ptr.asTypedList(outBuf.ref.len));
+      _free(lib, outBuf);
+      return clear;
+    } finally {
       pkgffi.calloc.free(outBuf);
-      throw StateError(_lastError(lib));
+      pkgffi.calloc.free(req);
+      _releaseSlice(sPtr);
+      _releaseSlice(tPtr);
     }
-    final clear =
-        Uint8List.fromList(outBuf.ref.ptr.asTypedList(outBuf.ref.len));
-    _free(lib, outBuf.ref);
-    pkgffi.calloc.free(outBuf);
-    return clear;
   }
 
-  static _InfSlice _slice(Uint8List data) {
+  static ffi.Pointer<_InfSlice> _allocSlice(Uint8List data) {
+    if (data.isEmpty) {
+       final holder = pkgffi.calloc<_InfSlice>();
+       holder.ref.ptr = ffi.nullptr;
+       holder.ref.len = 0;
+       return holder;
+    }
     final p = pkgffi.calloc<ffi.Uint8>(data.length);
     p.asTypedList(data.length).setAll(0, data);
     final holder = pkgffi.calloc<_InfSlice>();
     holder.ref.ptr = p;
     holder.ref.len = data.length;
-    final val = holder.ref;
-    pkgffi.calloc.free(holder);
-    return val;
+    return holder;
   }
 
-  static void _freeSlice(_InfSlice s) {
-    if (s.ptr != ffi.nullptr) {
-      pkgffi.calloc.free(s.ptr);
+  static void _releaseSlice(ffi.Pointer<_InfSlice> s) {
+    if (s == ffi.nullptr) return;
+    if (s.ref.ptr != ffi.nullptr) {
+      pkgffi.calloc.free(s.ref.ptr);
     }
+    pkgffi.calloc.free(s);
   }
 
-  static void _free(ffi.DynamicLibrary lib, _InfBuf b) {
+  static void _free(ffi.DynamicLibrary lib, ffi.Pointer<_InfBuf> bPtr) {
     final fr = lib.lookupFunction<_FreeC, _FreeD>('infusion_free');
-    fr(b);
+    fr(bPtr);
   }
 
   static String _lastError(ffi.DynamicLibrary lib) {
@@ -290,40 +341,41 @@ class InfusionNative {
       ..asTypedList(32).setAll(0, scopeCid32);
     final del = pkgffi.calloc<ffi.Uint8>(32)
       ..asTypedList(32).setAll(0, delegatePub32);
-    final rc = f(ctx, scope, rights, expiresAtUnix, del, outBuf);
-    pkgffi.calloc.free(scope);
-    pkgffi.calloc.free(del);
-    if (rc != 0) {
-      pkgffi.calloc.free(outBuf);
-      throw StateError(_lastError(lib));
+      
+    try {
+      final rc = f(ctx, scope, rights, expiresAtUnix, del, outBuf);
+      if (rc != 0) {
+        throw StateError(_lastError(lib));
+      }
+      final tok = Uint8List.fromList(outBuf.ref.ptr.asTypedList(outBuf.ref.len));
+      _free(lib, outBuf);
+      return tok;
+    } finally {
+       pkgffi.calloc.free(outBuf);
+       pkgffi.calloc.free(scope);
+       pkgffi.calloc.free(del);
     }
-    final tok = Uint8List.fromList(outBuf.ref.ptr.asTypedList(outBuf.ref.len));
-    _free(lib, outBuf.ref);
-    pkgffi.calloc.free(outBuf);
-    return tok;
   }
 
   static Future<Uint8List> deriveKey(
       {required ffi.Pointer<VaultContext> ctx,
       required Uint8List contextInfo}) async {
     final lib = await InfusionLoader.load();
-    final f =
-        lib.lookupFunction<_DeriveKeyC, _DeriveKeyD>('infusion_derive_key');
+    final f = lib.lookupFunction<_DeriveKeyC, _DeriveKeyD>('infusion_derive_key');
     final outKey = pkgffi.calloc<ffi.Uint8>(32);
-    final infoSlice = _slice(contextInfo);
+    final infoPtr = _allocSlice(contextInfo);
 
-    final rc = f(ctx, infoSlice, outKey);
-
-    _freeSlice(infoSlice);
-
-    if (rc != 0) {
+    try {
+      final rc = f(ctx, infoPtr, outKey);
+      if (rc != 0) {
+        throw StateError(_lastError(lib));
+      }
+      final key = Uint8List.fromList(outKey.asTypedList(32));
+      return key;
+    } finally {
       pkgffi.calloc.free(outKey);
-      throw StateError(_lastError(lib));
+      _releaseSlice(infoPtr);
     }
-
-    final key = Uint8List.fromList(outKey.asTypedList(32));
-    pkgffi.calloc.free(outKey);
-    return key;
   }
 
   // Mnemonic functions are stateless!
@@ -356,16 +408,16 @@ class InfusionNative {
     final f = lib.lookupFunction<_MnemonicRestoreC, _MnemonicRestoreD>(
         'infusion_mnemonic_restore');
 
-    final s = _slice(phraseBytes);
+    final sPtr = _allocSlice(phraseBytes);
     try {
-      final ptr = f(s);
+      final ptr = f(sPtr);
       if (ptr == ffi.nullptr) {
-        throw StateError('Restore failed');
+        throw StateError(_lastError(lib));
       }
       final json = ptr.toDartString();
       return json;
     } finally {
-      _freeSlice(s);
+      _releaseSlice(sPtr);
     }
   }
 
@@ -378,18 +430,19 @@ class InfusionNative {
         lib.lookupFunction<_BlindIndexC, _BlindIndexD>('infusion_blind_index');
     final outHash = pkgffi.calloc<ffi.Uint8>(32);
     final termBytes = Uint8List.fromList(utf8.encode(term));
-    final s = _slice(termBytes);
+    final sPtr = _allocSlice(termBytes);
 
-    final rc = f(ctx, s, outHash);
-    _freeSlice(s);
-
-    if (rc != 0) {
+    try {
+      final rc = f(ctx, sPtr, outHash);
+      if (rc != 0) {
+        throw StateError(_lastError(lib));
+      }
+      final hash = Uint8List.fromList(outHash.asTypedList(32));
+      return hash;
+    } finally {
+      _releaseSlice(sPtr);
       pkgffi.calloc.free(outHash);
-      throw StateError(_lastError(lib));
     }
-
-    final hash = Uint8List.fromList(outHash.asTypedList(32));
-    pkgffi.calloc.free(outHash);
-    return hash;
   }
 }
+

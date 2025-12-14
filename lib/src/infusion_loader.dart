@@ -34,23 +34,19 @@ class InfusionLoader {
     final root = Directory.current.path;
     if (Platform.isMacOS) {
       devCandidates.addAll([
-        p.join(root, 'third_party', 'infusion', 'target', 'release',
-            'libinfusion_ffi.dylib'),
         p.join(root, 'infusion', 'target', 'release', 'libinfusion_ffi.dylib'),
-        // Add local checkout fallback if needed
+        p.join(root, 'target', 'release', 'libinfusion_ffi.dylib'),
         p.join(root, 'libinfusion_ffi.dylib'),
       ]);
     } else if (Platform.isLinux) {
       devCandidates.addAll([
-        p.join(root, 'third_party', 'infusion', 'target', 'release',
-            'libinfusion_ffi.so'),
         p.join(root, 'infusion', 'target', 'release', 'libinfusion_ffi.so'),
+        p.join(root, 'target', 'release', 'libinfusion_ffi.so'),
       ]);
     } else if (Platform.isWindows) {
       devCandidates.addAll([
-        p.join(root, 'third_party', 'infusion', 'target', 'release',
-            'infusion_ffi.dll'),
         p.join(root, 'infusion', 'target', 'release', 'infusion_ffi.dll'),
+        p.join(root, 'target', 'release', 'infusion_ffi.dll'),
       ]);
     }
     for (final c in devCandidates) {
