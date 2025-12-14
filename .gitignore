@@ -9,3 +9,7 @@ build/
 **/*.so
 **/*.dll
 **/*.zip
+
+# Bundle binaries
+!ios/InfusionFFI.xcframework/**
+!android/libs/infusion_ffi.aar
