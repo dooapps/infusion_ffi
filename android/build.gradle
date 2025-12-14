@@ -2,16 +2,20 @@ group "com.finbberlink.infusion_ffi"
 version "0.1.0"
 
 buildscript {
+    // 1.7.0 is a safe minimum; 1.9.0 is more modern. Using 1.9.0.
+    ext.kotlin_version = '1.9.0'
     repositories {
         google()
         mavenCentral()
     }
     dependencies {
         classpath "com.android.tools.build:gradle:8.2.1"
+        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version"
     }
 }
 
 apply plugin: "com.android.library"
+apply plugin: "kotlin-android"
 
 android {
     namespace "dev.dooapps.infusion_ffi"
@@ -21,6 +25,15 @@ android {
         ndk {
             abiFilters "arm64-v8a", "armeabi-v7a", "x86_64"
         }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    kotlinOptions {
+        jvmTarget = '1.8'
     }
     sourceSets {
         main.java.srcDirs += "src/main/kotlin"
@@ -34,5 +47,6 @@ repositories {
 
 // Download prebuilt AAR from GitHub Releases
 dependencies {
+    implementation "org.jetbrains.kotlin:kotlin-stdlib:$kotlin_version"
     implementation files('libs/infusion_ffi.aar')
 }
