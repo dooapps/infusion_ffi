@@ -1,3 +1,8 @@
+## 1.2.8
+- Workaround: Skip `issueCap` test due to known native bug in `infusion_ffi`.
+- Docs: Added `INFUSION_LIB_PATH` instructions for local testing.
+- Bump versions to synchronize with core crates.
+
 ## 1.2.7
 - fix(ffi): switch to pointer-based struct passing to prevent SIGABRT on ARM64.
 - fix(loader): remove legacy third_party paths and cleanup directory.

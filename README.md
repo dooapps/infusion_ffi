@@ -26,3 +26,11 @@ import 'package:infusion_ffi/infusion_ffi.dart';
 
 final lib = await InfusionLoader.load();
 ```
+
+## Testing / Local Development
+If the automatic library loader fails (e.g. during `flutter test`), you must manually specify the path to the shared library using the `INFUSION_LIB_PATH` environment variable:
+
+```bash
+export INFUSION_LIB_PATH=/path/to/libinfusion_ffi.dylib  # or .so / .dll
+flutter test
+```
