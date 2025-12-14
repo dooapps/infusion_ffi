@@ -1,3 +1,14 @@
+## 1.2.7
+- fix(ffi): switch to pointer-based struct passing to prevent SIGABRT on ARM64.
+- fix(loader): remove legacy third_party paths and cleanup directory.
+- Build Release Artifacts (AAR/XCFramework) for 1.2.7.
+
+## 1.2.6
+- refactor(core): modularize crypto and frame; remove external MAC; add AAD.
+- feat(sign,cid): add Ed25519 + BLAKE3; prev_cid; verify/cid.
+- feat(events,cap): implement OwnershipTransfer, ReadEvent, LicenseGrant + cap_tokens (skeleton).
+- feat(ffi): create include/infusion.h and minimal FFI bindings.
+
 ## 1.2.5
 - Improved pub.dev score (50/50).
 - Fixed lints and analysis issues.
