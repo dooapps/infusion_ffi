@@ -78,4 +78,5 @@ class InfusionLoader {
     if (Platform.isWindows) return 'infusion_ffi.dll';
     throw UnsupportedError('Unsupported desktop platform');
   }
+
 }

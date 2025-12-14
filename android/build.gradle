@@ -33,28 +33,6 @@ repositories {
 }
 
 // Download prebuilt AAR from GitHub Releases
-tasks.register('downloadArtifacts') {
-    doLast {
-        def version = "1.2.1" // Ensure this matches pubspec version
-        def artifactUrl = "https://github.com/dooapps/infusion/releases/download/v${version}/infusion-ffi-release.aar"
-        def outputDir = file("libs")
-        def outputFile = file("libs/infusion-ffi-release.aar")
-
-        if (!outputDir.exists()) {
-            outputDir.mkdirs()
-        }
-
-        if (!outputFile.exists()) {
-            println "Downloading Infusion AAR from: ${artifactUrl}"
-            new URL(artifactUrl).withInputStream { i -> outputFile.withOutputStream { it << i } }
-        } else {
-            println "Infusion AAR already exists."
-        }
-    }
-}
-
-preBuild.dependsOn downloadArtifacts
-
 dependencies {
-    implementation files('libs/infusion-ffi-release.aar')
+    implementation files('libs/infusion_ffi.aar')
 }

@@ -12,9 +12,6 @@ Pod::Spec.new do |s|
   
   s.vendored_frameworks = 'InfusionFFI.xcframework'
 
-  s.vendored_frameworks = 'InfusionFFI.xcframework'
-
   s.platform     = :ios, '12.0'
   s.swift_version = '5.0'
 end
-
