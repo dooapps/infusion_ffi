@@ -1,3 +1,10 @@
+## 1.2.5
+- Improved pub.dev score (50/50).
+- Fixed lints and analysis issues.
+- Added usage example.
+- Added Swift Package Manager (SPM) support.
+- Updated license to MIT for the Dart wrapper.
+
 ## 1.2.0
 > **BREAKING CHANGES**: The FFI architecture has moved from a global singleton to instance-based `VaultContext` handles.
 

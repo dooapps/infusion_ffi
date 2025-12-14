@@ -10,21 +10,7 @@ Pod::Spec.new do |s|
 
   s.source_files = 'Classes/**/*'
   
-  # Download prebuilt XCFramework from GitHub Releases
-  s.prepare_command = <<-CMD
-    VERSION="1.2.1"
-    URL="https://github.com/dooapps/infusion/releases/download/v$VERSION/InfusionFFI.xcframework.zip"
-    ZIP_FILE="InfusionFFI.xcframework.zip"
-    
-    if [ ! -d "InfusionFFI.xcframework" ]; then
-      echo "Downloading InfusionFFI.xcframework from $URL"
-      curl -L -o "$ZIP_FILE" "$URL"
-      unzip -q "$ZIP_FILE"
-      rm "$ZIP_FILE"
-    else
-      echo "InfusionFFI.xcframework already exists."
-    fi
-  CMD
+  s.vendored_frameworks = 'InfusionFFI.xcframework'
 
   s.vendored_frameworks = 'InfusionFFI.xcframework'
 

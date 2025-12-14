@@ -1,0 +1,8 @@
+include: package:flutter_lints/flutter.yaml
+
+linter:
+  rules:
+    camel_case_types: true
+    non_constant_identifier_names: true
+    library_private_types_in_public_api: false # Often needed for FFI specifics or Flutter internals
+    # Add other rules as needed to satisfy strict pana checks if desired

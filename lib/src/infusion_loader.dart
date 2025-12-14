@@ -2,20 +2,16 @@ import 'dart:ffi';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
-import 'package:http/http.dart' as http;
-import 'package:crypto/crypto.dart';
 
 /// Loads Infusion native library.
 /// - Android/iOS: links prebuilt native provided by AAR/Pod (DynamicLibrary.process).
-/// - Desktop: downloads prebuilt binary from GitHub Releases, caches, then opens it.
+/// - Desktop: links against local dev artifacts. Automatic download is NOT supported in this version.
 class InfusionLoader {
   static DynamicLibrary? _lib;
 
-  /// Optional overrides for local path or custom URL (dev/testing).
+  /// Optional overrides for local path.
   static Future<DynamicLibrary> load({
     String? overrideLocalPath,
-    Uri? overrideUrl,
-    String? expectedSha256,
   }) async {
     if (_lib != null) return _lib!;
 
@@ -38,17 +34,22 @@ class InfusionLoader {
     final root = Directory.current.path;
     if (Platform.isMacOS) {
       devCandidates.addAll([
-        p.join(root, 'third_party', 'infusion', 'target', 'release', 'libinfusion_ffi.dylib'),
+        p.join(root, 'third_party', 'infusion', 'target', 'release',
+            'libinfusion_ffi.dylib'),
         p.join(root, 'infusion', 'target', 'release', 'libinfusion_ffi.dylib'),
+        // Add local checkout fallback if needed
+        p.join(root, 'libinfusion_ffi.dylib'),
       ]);
     } else if (Platform.isLinux) {
       devCandidates.addAll([
-        p.join(root, 'third_party', 'infusion', 'target', 'release', 'libinfusion_ffi.so'),
+        p.join(root, 'third_party', 'infusion', 'target', 'release',
+            'libinfusion_ffi.so'),
         p.join(root, 'infusion', 'target', 'release', 'libinfusion_ffi.so'),
       ]);
     } else if (Platform.isWindows) {
       devCandidates.addAll([
-        p.join(root, 'third_party', 'infusion', 'target', 'release', 'infusion_ffi.dll'),
+        p.join(root, 'third_party', 'infusion', 'target', 'release',
+            'infusion_ffi.dll'),
         p.join(root, 'infusion', 'target', 'release', 'infusion_ffi.dll'),
       ]);
     }
@@ -65,29 +66,10 @@ class InfusionLoader {
       return _lib!;
     }
 
-    // 2) Cache download fallback (desktop only)
-    final cacheDir = Directory(_cacheBase());
-    cacheDir.createSync(recursive: true);
-    final libPath = p.join(cacheDir.path, name);
-    final libFile = File(libPath);
-    if (!libFile.existsSync()) {
-      final url = overrideUrl ?? _defaultUrl(name);
-      final bytes = await _download(url);
-      if (expectedSha256 != null) {
-        final got = sha256.convert(bytes).toString();
-        if (got.toLowerCase() != expectedSha256.toLowerCase()) {
-          throw StateError('SHA256 mismatch for $url: $got != $expectedSha256');
-        }
-      }
-      await libFile.writeAsBytes(bytes, flush: true);
-      if (!Platform.isWindows) {
-        try {
-          await Process.run('chmod', ['+x', libFile.path]);
-        } catch (_) {}
-      }
-    }
-    _lib = DynamicLibrary.open(libFile.path);
-    return _lib!;
+    throw StateError(
+        'Could not find $name. Automatic download is not supported. '
+        'Please build the native library and place it in the application directory '
+        'or set INFUSION_LIB_PATH.');
   }
 
   static String _libNameForPlatform() {
@@ -95,34 +77,5 @@ class InfusionLoader {
     if (Platform.isLinux) return 'libinfusion_ffi.so';
     if (Platform.isWindows) return 'infusion_ffi.dll';
     throw UnsupportedError('Unsupported desktop platform');
-  }
-
-  static String _cacheBase() {
-    final env = Platform.environment;
-    if (Platform.isMacOS || Platform.isLinux) {
-      return env['XDG_CACHE_HOME'] ??
-          p.join(
-              env['HOME'] ?? Directory.systemTemp.path, '.cache', 'infusion');
-    } else if (Platform.isWindows) {
-      return env['LOCALAPPDATA'] ??
-          p.join(env['USERPROFILE'] ?? Directory.systemTemp.path, 'AppData',
-              'Local', 'Infusion');
-    }
-    return Directory.systemTemp.path;
-  }
-
-  static const String version = '1.2.4';
-
-  static Uri _defaultUrl(String filename) {
-    return Uri.parse(
-        'https://github.com/dooapps/infusion/releases/download/v$version/$filename');
-  }
-
-  static Future<List<int>> _download(Uri url) async {
-    final resp = await http.get(url);
-    if (resp.statusCode != 200) {
-      throw StateError('Failed to download $url (${resp.statusCode})');
-    }
-    return resp.bodyBytes;
   }
 }

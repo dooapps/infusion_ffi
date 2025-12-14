@@ -8,7 +8,7 @@ import 'package:infusion_ffi/src/infusion_native.dart';
 /// This wrapper now manages the lifecycle of a `VaultContext` handle.
 /// You must call [dispose] when done.
 class InfusionFFI {
-  ffi.Pointer<VaultContext> _handle;
+  final ffi.Pointer<VaultContext> _handle;
   bool _disposed = false;
 
   InfusionFFI._(this._handle);
@@ -33,7 +33,7 @@ class InfusionFFI {
     return InfusionFFI._(ptr);
   }
 
-  /// Frees the underlying VaultContext memory. 
+  /// Frees the underlying VaultContext memory.
   /// Must be called when the vault is no longer needed.
   Future<void> dispose() async {
     if (_disposed) return;
