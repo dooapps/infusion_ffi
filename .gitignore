@@ -19,3 +19,4 @@ build/
 # Bundle binaries
 !ios/InfusionFFI.xcframework/**
 !android/libs/infusion_ffi.aar
+!lib/assets/**
