@@ -1,3 +1,6 @@
+## 1.2.9
+- Fix: `issueCap` no longer generates invalid capability tokens when `owner_pub` is inferred.
+
 ## 1.2.8
 - Workaround: Skip `issueCap` test due to known native bug in `infusion_ffi`.
 - Docs: Added `INFUSION_LIB_PATH` instructions for local testing.
