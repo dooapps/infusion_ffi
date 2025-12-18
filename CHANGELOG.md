@@ -1,3 +1,6 @@
+## 1.3.0
+- Bump version to resolve release conflict.
+
 ## 1.2.9
 - Fix: `issueCap` no longer generates invalid capability tokens when `owner_pub` is inferred.
 
