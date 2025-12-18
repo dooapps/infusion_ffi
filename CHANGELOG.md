@@ -1,3 +1,7 @@
+## 1.3.2
+- Fix: Bundled `libinfusion_ffi.dylib` in assets to support "pub get" usage on macOS without manual build or path configuration.
+- Fix: Updated `InfusionLoader` to prioritize bundled assets.
+
 ## 1.3.1
 - Fix: Exposed `verifyCap` in Dart FFI wrapper to resolve `InvalidFrame("alg")` error when verifying capabilities.
 
