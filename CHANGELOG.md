@@ -1,3 +1,6 @@
+## 1.3.3
+- Fix: Moved bundled dylib to `lib/assets/` and updated pubspec to correctly reference it. This resolves the missing asset error in 1.3.2.
+
 ## 1.3.2
 - Fix: Bundled `libinfusion_ffi.dylib` in assets to support "pub get" usage on macOS without manual build or path configuration.
 - Fix: Updated `InfusionLoader` to prioritize bundled assets.
