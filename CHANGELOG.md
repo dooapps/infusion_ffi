@@ -1,3 +1,6 @@
+## 1.3.1
+- Fix: Exposed `verifyCap` in Dart FFI wrapper to resolve `InvalidFrame("alg")` error when verifying capabilities.
+
 ## 1.3.0
 - Bump version to resolve release conflict.
 

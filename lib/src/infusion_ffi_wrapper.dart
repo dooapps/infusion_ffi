@@ -87,6 +87,10 @@ class InfusionFFI {
     );
   }
 
+  Future<bool> verifyCap({required Uint8List capToken, required Uint8List requesterPub32}) async {
+    return InfusionNative.capVerify(capToken: capToken, requesterPub32: requesterPub32);
+  }
+
   Future<Uint8List> deriveKey(Uint8List contextInfo) async {
     _checkDisposed();
     return InfusionNative.deriveKey(ctx: _handle, contextInfo: contextInfo);

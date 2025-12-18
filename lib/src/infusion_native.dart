@@ -125,6 +125,17 @@ typedef _BlindIndexC = ffi.Int32 Function(
 typedef _BlindIndexD = int Function(
     ffi.Pointer<VaultContext>, ffi.Pointer<_InfSlice>, ffi.Pointer<ffi.Uint8>);
 
+typedef _CapVerifyC = ffi.Int32 Function(
+  ffi.Pointer<_InfSlice>,
+  ffi.Pointer<ffi.Uint8>,
+  ffi.Pointer<ffi.Int32>,
+);
+typedef _CapVerifyD = int Function(
+  ffi.Pointer<_InfSlice>,
+  ffi.Pointer<ffi.Uint8>,
+  ffi.Pointer<ffi.Int32>,
+);
+
 class InfusionNative {
   /// Creates a new VaultContext. Caller owns the pointer and must free it.
   static Future<ffi.Pointer<VaultContext>> newVault(
@@ -442,6 +453,30 @@ class InfusionNative {
     } finally {
       _releaseSlice(sPtr);
       pkgffi.calloc.free(outHash);
+    }
+  }
+  
+  static Future<bool> capVerify({
+    required Uint8List capToken,
+    required Uint8List requesterPub32,
+  }) async {
+    final lib = await InfusionLoader.load();
+    final f = lib.lookupFunction<_CapVerifyC, _CapVerifyD>('infusion_cap_verify');
+    final sPtr = _allocSlice(capToken);
+    final reqPtr = pkgffi.calloc<ffi.Uint8>(32)
+      ..asTypedList(32).setAll(0, requesterPub32);
+    final outOk = pkgffi.calloc<ffi.Int32>();
+    
+    try {
+      final rc = f(sPtr, reqPtr, outOk);
+      if (rc != 0) {
+         throw StateError(_lastError(lib));
+      }
+      return outOk.value != 0;
+    } finally {
+      _releaseSlice(sPtr);
+      pkgffi.calloc.free(reqPtr);
+      pkgffi.calloc.free(outOk);
     }
   }
 }
