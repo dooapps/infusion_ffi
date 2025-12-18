@@ -30,7 +30,23 @@ class InfusionLoader {
 
     final name = _libNameForPlatform();
 
-    // 1) Dev fallbacks: common local build output locations (no network)
+    // 1) Package Asset (bundled in pubspec for valid distribution)
+    try {
+      final uri = await Isolate.resolvePackageUri(
+        Uri.parse('package:infusion_ffi/assets/$name'),
+      );
+      if (uri != null) {
+        final path = uri.toFilePath();
+        if (File(path).existsSync()) {
+          _lib = DynamicLibrary.open(path);
+          return _lib!;
+        }
+      }
+    } catch (_) {
+      // Ignore errors if package resolution fails
+    }
+
+    // 2) Dev fallbacks: common local build output locations (no network)
     final devCandidates = <String>[];
     final root = Directory.current.path;
     if (Platform.isMacOS) {
