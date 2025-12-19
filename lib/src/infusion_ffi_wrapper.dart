@@ -60,10 +60,21 @@ class InfusionFFI {
     return frame;
   }
 
-  Future<bool> verify(Uint8List frame) async {
-    // Verify is stateless, but we expose it here for convenience.
-    final vr = await verifyDetailed(frame);
-    return vr.ok;
+  /// Verifies either a sealed frame or a capability token.
+  ///
+  /// If the buffer looks like a Frame (based on the algorithm byte),
+  /// this calls `infusion_verify` and checks the signature. Otherwise,
+  /// it falls back to capability verification using `infusion_cap_verify_self`.
+  Future<bool> verify(Uint8List data) async {
+    // Frame layout: [ver, alg_id, kdf_ver, flags, ...]
+    final isFrame =
+        data.length >= 2 && (data[1] == 1 || data[1] == 2);
+    if (isFrame) {
+      final vr = await verifyDetailed(data);
+      return vr.ok;
+    }
+    // Treat as capability token (CBOR-encoded CapToken)
+    return InfusionNative.capVerifySelf(capToken: data);
   }
 
   Future<Uint8List> open(Uint8List frame, {Uint8List? capToken}) async {

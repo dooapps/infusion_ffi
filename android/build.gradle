@@ -48,5 +48,5 @@ repositories {
 // Download prebuilt AAR from GitHub Releases
 dependencies {
     implementation "org.jetbrains.kotlin:kotlin-stdlib:$kotlin_version"
-    implementation files('libs/infusion_ffi.aar')
+    // implementation files('libs/infusion_ffi.aar') // using jniLibs instead
 }

@@ -136,6 +136,15 @@ typedef _CapVerifyD = int Function(
   ffi.Pointer<ffi.Int32>,
 );
 
+typedef _CapVerifySelfC = ffi.Int32 Function(
+  ffi.Pointer<_InfSlice>,
+  ffi.Pointer<ffi.Int32>,
+);
+typedef _CapVerifySelfD = int Function(
+  ffi.Pointer<_InfSlice>,
+  ffi.Pointer<ffi.Int32>,
+);
+
 class InfusionNative {
   /// Creates a new VaultContext. Caller owns the pointer and must free it.
   static Future<ffi.Pointer<VaultContext>> newVault(
@@ -455,7 +464,7 @@ class InfusionNative {
       pkgffi.calloc.free(outHash);
     }
   }
-  
+
   static Future<bool> capVerify({
     required Uint8List capToken,
     required Uint8List requesterPub32,
@@ -479,5 +488,29 @@ class InfusionNative {
       pkgffi.calloc.free(outOk);
     }
   }
-}
 
+  /// Verifies a capability token where the requester is the delegate.
+  ///
+  /// This uses the native `infusion_cap_verify_self` helper which derives
+  /// the requester public key from the token's embedded `delegated_pub`.
+  static Future<bool> capVerifySelf({
+    required Uint8List capToken,
+  }) async {
+    final lib = await InfusionLoader.load();
+    final f =
+        lib.lookupFunction<_CapVerifySelfC, _CapVerifySelfD>('infusion_cap_verify_self');
+    final sPtr = _allocSlice(capToken);
+    final outOk = pkgffi.calloc<ffi.Int32>();
+
+    try {
+      final rc = f(sPtr, outOk);
+      if (rc != 0) {
+        throw StateError(_lastError(lib));
+      }
+      return outOk.value != 0;
+    } finally {
+      _releaseSlice(sPtr);
+      pkgffi.calloc.free(outOk);
+    }
+  }
+}
