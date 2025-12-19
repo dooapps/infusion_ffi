@@ -1,3 +1,8 @@
+## 1.3.4
+- Docs: Added "Advanced Security" section to README covering `seal`/`open`, capabilities, and key derivation.
+- Fix: Confirmed inclusion of `lib/assets/libinfusion_ffi.dylib` for Desktop support.
+- Fix: Ensure `InfusionLoader` can resolve the dylib via `package:` URI.
+
 ## 1.3.3
 - Fix: Moved bundled dylib to `lib/assets/` and updated pubspec to correctly reference it. This resolves the missing asset error in 1.3.2.
 
