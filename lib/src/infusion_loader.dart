@@ -1,12 +1,15 @@
+import 'dart:developer' as developer;
 import 'dart:ffi';
 import 'dart:io';
 import 'dart:isolate';
 
 import 'package:path/path.dart' as p;
 
+import 'version.dart';
+
 /// Loads Infusion native library.
 /// - Android/iOS: links prebuilt native provided by AAR/Pod (DynamicLibrary.process).
-/// - Desktop: links against local dev artifacts. Automatic download is NOT supported in this version.
+/// - Desktop: resolves bundled assets or downloads the matching release artifact.
 class InfusionLoader {
   static DynamicLibrary? _lib;
 
@@ -20,6 +23,10 @@ class InfusionLoader {
     final envPath = Platform.environment['INFUSION_LIB_PATH'];
     if (envPath != null && envPath.isNotEmpty && File(envPath).existsSync()) {
       _lib = DynamicLibrary.open(envPath);
+      return _lib!;
+    }
+    if (overrideLocalPath != null && File(overrideLocalPath).existsSync()) {
+      _lib = DynamicLibrary.open(overrideLocalPath);
       return _lib!;
     }
 
@@ -46,48 +53,6 @@ class InfusionLoader {
       // Ignore errors if package resolution fails
     }
 
-    // 2) Dev fallbacks: common local build output locations (no network)
-    final devCandidates = <String>[];
-    final root = Directory.current.path;
-    if (Platform.isMacOS) {
-      devCandidates.addAll([
-        p.join(root, 'infusion', 'target', 'release', 'libinfusion_ffi.dylib'),
-        p.join(root, 'target', 'release', 'libinfusion_ffi.dylib'),
-        p.join(root, 'libinfusion_ffi.dylib'),
-        // Monorepo support
-        p.join(root, '..', '..', 'target', 'release', 'libinfusion_ffi.dylib'),
-        p.join(root, '..', '..', 'release_artifacts', 'libinfusion_ffi.dylib'),
-      ]);
-    } else if (Platform.isLinux) {
-      devCandidates.addAll([
-        p.join(root, 'infusion', 'target', 'release', 'libinfusion_ffi.so'),
-        p.join(root, 'target', 'release', 'libinfusion_ffi.so'),
-        // Monorepo support
-        p.join(root, '..', '..', 'target', 'release', 'libinfusion_ffi.so'),
-        p.join(root, '..', '..', 'release_artifacts', 'libinfusion_ffi.so'),
-      ]);
-    } else if (Platform.isWindows) {
-      devCandidates.addAll([
-        p.join(root, 'infusion', 'target', 'release', 'infusion_ffi.dll'),
-        p.join(root, 'target', 'release', 'infusion_ffi.dll'),
-        // Monorepo support
-        p.join(root, '..', '..', 'target', 'release', 'infusion_ffi.dll'),
-        p.join(root, '..', '..', 'release_artifacts', 'infusion_ffi.dll'),
-      ]);
-    }
-    for (final c in devCandidates) {
-      if (File(c).existsSync()) {
-        _lib = DynamicLibrary.open(c);
-        return _lib!;
-      }
-    }
-
-    // Dev override local file
-    if (overrideLocalPath != null && File(overrideLocalPath).existsSync()) {
-      _lib = DynamicLibrary.open(overrideLocalPath);
-      return _lib!;
-    }
-    
     // 2) Package Asset (for pub.dev distribution)
     try {
       final uri = await Isolate.resolvePackageUri(
@@ -99,15 +64,38 @@ class InfusionLoader {
           _lib = DynamicLibrary.open(path);
           return _lib!;
         }
+      } else if (Platform.isMacOS) {
+        // Fallback: Check inside App.framework for bundled assets
+        // Executable is in Contents/MacOS/
+        // Assets are in Contents/Frameworks/App.framework/Resources/flutter_assets/packages/infusion_ffi/lib/assets/
+        final exeDir = File(Platform.resolvedExecutable).parent;
+        final candidate = p.join(
+          exeDir.path, 
+          '../Frameworks/App.framework/Resources/flutter_assets/packages/infusion_ffi/lib/assets/$name'
+        );
+        final normalized = p.normalize(candidate);
+        if (File(normalized).existsSync()) {
+          _lib = DynamicLibrary.open(normalized);
+          return _lib!;
+        }
       }
     } catch (_) {
       // Ignore errors if package resolution fails
     }
 
+    if (Platform.isMacOS || Platform.isLinux || Platform.isWindows) {
+      final downloaded = await _downloadDesktopLibrary(name);
+      if (downloaded != null) {
+        _lib = DynamicLibrary.open(downloaded);
+        return _lib!;
+      }
+    }
+
     throw StateError(
-        'Could not find $name. Automatic download is not supported. '
-        'Please build the native library and place it in the application directory '
-        'or set INFUSION_LIB_PATH.');
+      'Could not find $name. '
+      'Please set INFUSION_LIB_PATH or verify the GitHub release assets for '
+      'version $infusionFfiVersion.',
+    );
   }
 
   static String _libNameForPlatform() {
@@ -117,4 +105,62 @@ class InfusionLoader {
     throw UnsupportedError('Unsupported desktop platform');
   }
 
+  static Future<String?> _downloadDesktopLibrary(String name) async {
+    const version = infusionFfiVersion;
+    if (version.isEmpty) {
+      return null;
+    }
+
+    final dir = Directory(
+      p.join(Directory.systemTemp.path, 'infusion_ffi', version),
+    );
+    if (!dir.existsSync()) {
+      dir.createSync(recursive: true);
+    }
+    final outFile = File(p.join(dir.path, name));
+    if (outFile.existsSync() && outFile.lengthSync() > 0) {
+      developer.log(
+        'Using cached Infusion native library at ${outFile.path}',
+        name: 'infusion_ffi.loader',
+      );
+      return outFile.path;
+    }
+
+    final uri = Uri.parse(
+      'https://github.com/dooapps/infusion/releases/download/v$version/$name',
+    );
+    developer.log(
+      'Downloading Infusion native library from $uri',
+      name: 'infusion_ffi.loader',
+    );
+
+    try {
+      final client = HttpClient();
+      final request = await client.getUrl(uri);
+      final response = await request.close();
+      if (response.statusCode != 200) {
+        developer.log(
+          'Download failed with status ${response.statusCode}',
+          name: 'infusion_ffi.loader',
+          level: 1000,
+        );
+        client.close(force: true);
+        return null;
+      }
+
+      final sink = outFile.openWrite();
+      await response.pipe(sink);
+      await sink.flush();
+      await sink.close();
+      client.close(force: true);
+      return outFile.path;
+    } catch (e) {
+      developer.log(
+        'Download error: $e',
+        name: 'infusion_ffi.loader',
+        level: 1000,
+      );
+      return null;
+    }
+  }
 }
