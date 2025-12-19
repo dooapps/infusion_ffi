@@ -1,1 +1,1 @@
-const String infusionFfiVersion = '1.3.8';
+const String infusionFfiVersion = '1.3.9';
