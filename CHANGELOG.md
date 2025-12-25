@@ -1,3 +1,6 @@
+## 1.3.13
+- Fix(iOS): Expose public plugin header and declare Flutter dependency so CocoaPods generates the module.
+
 ## 1.3.12
 - Release: Desktop binaries are distributed via public GitHub Releases; CI uploads Linux/Windows artifacts.
 

@@ -1,14 +1,16 @@
 Pod::Spec.new do |s|
   s.name             = 'infusion_ffi'
-  s.version          = '1.2.8'
+  s.version          = '1.3.13'
   s.summary          = 'FFI wrapper for Infusion core (prebuilt xcframework via InfusionFFI).'
   s.description      = 'Public plugin that links to prebuilt native library without exposing Rust sources.'
   s.homepage         = 'https://github.com/dooapps/infusion'
   s.license          = { :type => 'Proprietary' }
   s.author           = { 'dooapps' => 'support@dooapps.dev' }
-  s.source           = { :git => 'https://github.com/dooapps/infusion.git', :tag => 'v1.2.8' }
+  s.source           = { :git => 'https://github.com/dooapps/infusion.git', :tag => 'v1.3.13' }
 
   s.source_files = 'Classes/**/*'
+  s.public_header_files = 'Classes/**/*.h'
+  s.dependency 'Flutter'
   
   s.vendored_frameworks = 'InfusionFFI.xcframework'
 
