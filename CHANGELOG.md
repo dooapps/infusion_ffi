@@ -1,3 +1,8 @@
+## 1.3.11
+- Fix: Load native library from bundled Flutter assets for true zero-config usage.
+- Test: Ensure integration tests load via `InfusionLoader` and initialize bindings.
+- Docs: Clarify that `InfusionLoader` handles native loading; `INFUSION_LIB_PATH` is optional.
+
 ## 1.3.4
 - Docs: Added "Advanced Security" section to README covering `seal`/`open`, capabilities, and key derivation.
 - Fix: Confirmed inclusion of `lib/assets/libinfusion_ffi.dylib` for Desktop support.

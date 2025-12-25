@@ -3,6 +3,7 @@ import 'dart:ffi';
 import 'dart:io';
 import 'dart:isolate';
 
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:path/path.dart' as p;
 
 import 'version.dart';
@@ -37,7 +38,26 @@ class InfusionLoader {
 
     final name = _libNameForPlatform();
 
-    // 1) Package Asset (bundled in pubspec for valid distribution)
+    // 1) Flutter assets (preferred when bundled)
+    try {
+      final assetPath = 'packages/infusion_ffi/lib/assets/$name';
+      final data = await rootBundle.load(assetPath);
+      final dir = Directory(
+        p.join(Directory.systemTemp.path, 'infusion_ffi', 'assets', infusionFfiVersion),
+      );
+      if (!dir.existsSync()) {
+        dir.createSync(recursive: true);
+      }
+      final outFile = File(p.join(dir.path, name));
+      await outFile.writeAsBytes(data.buffer.asUint8List(), flush: true);
+      _lib = DynamicLibrary.open(outFile.path);
+      return _lib!;
+    } catch (_) {
+      // Ignore if assets are unavailable or bundle is not initialized
+    }
+
+    // 2) Package Asset (bundled in pubspec for valid distribution, VM path)
+    // Fallback if download fails or if using a platform that bundles assets differently but wasn't caught above.
     try {
       final uri = await Isolate.resolvePackageUri(
         Uri.parse('package:infusion_ffi/assets/$name'),
@@ -53,18 +73,12 @@ class InfusionLoader {
       // Ignore errors if package resolution fails
     }
 
-    // 2) Package Asset (for pub.dev distribution)
+    // 3) Fallbacks for specific environment structures
     try {
       final uri = await Isolate.resolvePackageUri(
         Uri.parse('package:infusion_ffi/assets/$name'),
       );
-      if (uri != null) {
-        final path = uri.toFilePath();
-        if (File(path).existsSync()) {
-          _lib = DynamicLibrary.open(path);
-          return _lib!;
-        }
-      } else if (Platform.isMacOS) {
+       if (uri == null && Platform.isMacOS) {
         // Fallback: Check inside App.framework for bundled assets
         // Executable is in Contents/MacOS/
         // Assets are in Contents/Frameworks/App.framework/Resources/flutter_assets/packages/infusion_ffi/lib/assets/
@@ -83,6 +97,7 @@ class InfusionLoader {
       // Ignore errors if package resolution fails
     }
 
+    // 4) Desktop: Dynamic Download (GitHub Releases)
     if (Platform.isMacOS || Platform.isLinux || Platform.isWindows) {
       final downloaded = await _downloadDesktopLibrary(name);
       if (downloaded != null) {
@@ -93,8 +108,9 @@ class InfusionLoader {
 
     throw StateError(
       'Could not find $name. '
-      'Please set INFUSION_LIB_PATH or verify the GitHub release assets for '
-      'version $infusionFfiVersion.',
+      'Ensure the bundled assets or release binaries for version '
+      '$infusionFfiVersion are available. '
+      'For local overrides, set INFUSION_LIB_PATH.',
     );
   }
 
