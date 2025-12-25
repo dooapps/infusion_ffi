@@ -1,3 +1,6 @@
+## 1.3.12
+- Release: Desktop binaries are distributed via public GitHub Releases; CI uploads Linux/Windows artifacts.
+
 ## 1.3.11
 - Fix: Load native library from bundled Flutter assets for true zero-config usage.
 - Test: Ensure integration tests load via `InfusionLoader` and initialize bindings.

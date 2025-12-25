@@ -2,12 +2,13 @@
 
 Public Flutter FFI plugin for Infusion without Rust sources.
 
-- Android: downloads prebuilt AAR from GitHub Releases v1.0.0
-- iOS: downloads prebuilt `.xcframework` from GitHub Releases v1.0.0 during pod install
-- Desktop: downloads prebuilt binaries from GitHub Releases v1.0.0 on first use
+- Android: bundled AAR in the package (no download).
+- iOS: bundled `XCFramework` in the package (no download).
+- Desktop: downloads prebuilt binaries from public GitHub Releases on first use.
 
 Core code remains private. This repository exposes only the public Dart/Flutter wrapper and minimal platform glue.
-InfusionLoader handles native library loading via GitHub Releases, so no manual `INFUSION_LIB_PATH` setup is required for normal usage.
+InfusionLoader downloads from GitHub Releases, so no manual `INFUSION_LIB_PATH` setup is required for normal usage.
+Releases must be public; private releases return 404 without auth.
 
 ## Usage
 ```yaml
@@ -15,7 +16,7 @@ dependencies:
   infusion_ffi: ^1.3.11
 ```
 
-On desktop, ensure releases host platform binaries named:
+Ensure releases host platform binaries named:
 - macOS: libinfusion_ffi.dylib
 - Linux: libinfusion_ffi.so
 - Windows: infusion_ffi.dll

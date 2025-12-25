@@ -45,7 +45,7 @@ repositories {
     mavenCentral()
 }
 
-// Download prebuilt AAR from GitHub Releases
+// Uses bundled AAR/jniLibs; no runtime download.
 dependencies {
     implementation "org.jetbrains.kotlin:kotlin-stdlib:$kotlin_version"
     // implementation files('libs/infusion_ffi.aar') // using jniLibs instead

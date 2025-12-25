@@ -10,7 +10,7 @@ import 'version.dart';
 
 /// Loads Infusion native library.
 /// - Android/iOS: links prebuilt native provided by AAR/Pod (DynamicLibrary.process).
-/// - Desktop: resolves bundled assets or downloads the matching release artifact.
+/// - Desktop: tries bundled assets if present, otherwise downloads the matching release artifact.
 class InfusionLoader {
   static DynamicLibrary? _lib;
 
@@ -108,7 +108,7 @@ class InfusionLoader {
 
     throw StateError(
       'Could not find $name. '
-      'Ensure the bundled assets or release binaries for version '
+      'Ensure the release binaries for version '
       '$infusionFfiVersion are available. '
       'For local overrides, set INFUSION_LIB_PATH.',
     );
