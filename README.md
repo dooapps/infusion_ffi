@@ -7,7 +7,7 @@ Public Flutter FFI plugin for Infusion without Rust sources.
 - Desktop: downloads prebuilt binaries from GitHub Releases v1.0.0 on first use
 
 Core code remains private. This repository exposes only the public Dart/Flutter wrapper and minimal platform glue.
-InfusionLoader handles native library loading (download or bundled assets), so no manual `INFUSION_LIB_PATH` setup is required for normal usage.
+InfusionLoader handles native library loading via GitHub Releases, so no manual `INFUSION_LIB_PATH` setup is required for normal usage.
 
 ## Usage
 ```yaml

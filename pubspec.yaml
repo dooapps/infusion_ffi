@@ -18,8 +18,6 @@ dev_dependencies:
   flutter_lints: ^3.0.0
 
 flutter:
-  assets:
-    - lib/assets/libinfusion_ffi.dylib
   plugin:
     platforms:
       android:
