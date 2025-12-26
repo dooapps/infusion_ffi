@@ -1,5 +1,5 @@
 group "com.finbberlink.infusion_ffi"
-version "1.2.8"
+version "1.3.15"
 
 buildscript {
     // 1.7.0 is a safe minimum; 1.9.0 is more modern. Using 1.9.0.

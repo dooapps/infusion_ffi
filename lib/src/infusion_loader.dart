@@ -3,6 +3,7 @@ import 'dart:ffi';
 import 'dart:io';
 import 'dart:isolate';
 
+import 'package:crypto/crypto.dart' as crypto;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:path/path.dart' as p;
 
@@ -13,6 +14,13 @@ import 'version.dart';
 /// - Desktop: tries bundled assets if present, otherwise downloads the matching release artifact.
 class InfusionLoader {
   static DynamicLibrary? _lib;
+  static const Map<String, String> _expectedSha256 = {
+    'libinfusion_ffi.dylib': 'd4e3cb7026fe94fc1cb067b53e41236280cc9aa72b001819fc2475206200b3b2',
+    'libinfusion_ffi-linux-x64.so': '8eccfa05d2d8def81e0c2c9482a0500c849795bdc59df034d8196a4d61ae054a',
+    'libinfusion_ffi-linux-arm64.so': 'e3e5f90724fb9ad240919dc1636ebb637235166eda32694acfc1539516d1f3e5',
+    'infusion_ffi-windows-x64.dll': '326225a8e052cd0b791b925fc806844d53585f207ec5e490e86269e178e6480c',
+    'infusion_ffi-windows-arm64.dll': 'fb62d3d7d789391677ee97a7afefb023554e08eb7e9c517036f5b97b4ccdb6c8',
+  };
 
   /// Optional overrides for local path.
   static Future<DynamicLibrary> load({
@@ -159,11 +167,30 @@ class InfusionLoader {
     }
     final outFile = File(p.join(dir.path, name));
     if (outFile.existsSync() && outFile.lengthSync() > 0) {
+      final expected = _expectedSha256[name];
+      if (expected == null) {
+        developer.log(
+          'Using cached Infusion native library at ${outFile.path}',
+          name: 'infusion_ffi.loader',
+        );
+        return outFile.path;
+      }
+      final actual = await _sha256OfFile(outFile);
+      if (actual == expected) {
+        developer.log(
+          'Using cached Infusion native library at ${outFile.path}',
+          name: 'infusion_ffi.loader',
+        );
+        return outFile.path;
+      }
       developer.log(
-        'Using cached Infusion native library at ${outFile.path}',
+        'Cached binary checksum mismatch; redownloading.',
         name: 'infusion_ffi.loader',
+        level: 1000,
       );
-      return outFile.path;
+      try {
+        outFile.deleteSync();
+      } catch (_) {}
     }
 
     final uri = Uri.parse(
@@ -192,6 +219,18 @@ class InfusionLoader {
       await response.pipe(sink);
       await sink.flush();
       await sink.close();
+      final expected = _expectedSha256[name];
+      if (expected != null) {
+        final actual = await _sha256OfFile(outFile);
+        if (actual != expected) {
+          try {
+            outFile.deleteSync();
+          } catch (_) {}
+          throw StateError(
+            'Checksum mismatch for $name (expected $expected, got $actual).',
+          );
+        }
+      }
       client.close(force: true);
       return outFile.path;
     } catch (e) {
@@ -202,5 +241,10 @@ class InfusionLoader {
       );
       return null;
     }
+  }
+
+  static Future<String> _sha256OfFile(File file) async {
+    final bytes = await file.readAsBytes();
+    return crypto.sha256.convert(bytes).toString();
   }
 }

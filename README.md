@@ -22,7 +22,7 @@ Releases must be public; private releases return 404 without auth.
 ## Usage
 ```yaml
 dependencies:
-  infusion_ffi: ^1.3.14
+  infusion_ffi: ^1.3.15
 ```
 
 Ensure releases host platform binaries named:
@@ -44,7 +44,7 @@ final lib = await InfusionLoader.load();
 `InfusionLoader.load()` resolves the native library in this order:
 1) `INFUSION_LIB_PATH` environment override (local builds)
 2) Bundled assets if present
-3) GitHub Release download (desktop), cached in `systemTemp/infusion_ffi/<version>`
+3) GitHub Release download (desktop), cached in `systemTemp/infusion_ffi/<version>` with SHA-256 verification
 
 ## Testing / Local Development
 If you need to override the native binary (e.g. custom local build), you can point to a specific shared library with `INFUSION_LIB_PATH`:
