@@ -1,3 +1,7 @@
+## 1.3.15
+- Android: Explicitly loads the native library for zero-config FFI.
+- Desktop: Verifies downloaded binaries with SHA-256 checksums.
+
 ## 1.3.14
 - Desktop: Selects Linux/Windows binaries by architecture and requires per-arch release assets.
 - Release: Updates release automation for `dooapps/infusion_ffi` and desktop asset naming.
