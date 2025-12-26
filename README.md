@@ -2,24 +2,35 @@
 
 Public Flutter FFI plugin for Infusion without Rust sources.
 
-- Android: bundled AAR in the package (no download).
+- Android: bundled jniLibs in the package (no download).
 - iOS: bundled `XCFramework` in the package (no download).
-- Desktop: downloads prebuilt binaries from public GitHub Releases on first use.
+- Desktop: downloads prebuilt binaries from public GitHub Releases on first use and caches per version.
 
 Core code remains private. This repository exposes only the public Dart/Flutter wrapper and minimal platform glue.
 InfusionLoader downloads from GitHub Releases, so no manual `INFUSION_LIB_PATH` setup is required for normal usage.
 Releases must be public; private releases return 404 without auth.
 
+## Platform Support
+| Platform | Architectures | Delivery |
+| --- | --- | --- |
+| Android | arm64-v8a, armeabi-v7a, x86_64 | Bundled .so (no download) |
+| iOS | arm64, simulator (arm64/x86_64) | Bundled XCFramework (no download) |
+| macOS | universal (arm64 + x86_64) | Downloaded on first use (or bundled asset) |
+| Linux | x86_64, arm64 | Downloaded on first use |
+| Windows | x86_64, arm64 | Downloaded on first use |
+
 ## Usage
 ```yaml
 dependencies:
-  infusion_ffi: ^1.3.11
+  infusion_ffi: ^1.3.14
 ```
 
 Ensure releases host platform binaries named:
 - macOS: libinfusion_ffi.dylib
-- Linux: libinfusion_ffi.so
-- Windows: infusion_ffi.dll
+- Linux x86_64: libinfusion_ffi-linux-x64.so
+- Linux arm64: libinfusion_ffi-linux-arm64.so
+- Windows x86_64: infusion_ffi-windows-x64.dll
+- Windows arm64: infusion_ffi-windows-arm64.dll
 
 ## API
 Import and call the loader before FFI symbol lookups:
@@ -28,6 +39,12 @@ import 'package:infusion_ffi/infusion_ffi.dart';
 
 final lib = await InfusionLoader.load();
 ```
+
+## Zero-config Loading
+`InfusionLoader.load()` resolves the native library in this order:
+1) `INFUSION_LIB_PATH` environment override (local builds)
+2) Bundled assets if present
+3) GitHub Release download (desktop), cached in `systemTemp/infusion_ffi/<version>`
 
 ## Testing / Local Development
 If you need to override the native binary (e.g. custom local build), you can point to a specific shared library with `INFUSION_LIB_PATH`:

@@ -1,16 +1,16 @@
 # infusion_ffi_example
 
-A new Flutter project.
+Minimal Flutter app that exercises the `infusion_ffi` loader and FFI wrapper.
 
-## Getting Started
+## Run
+```bash
+flutter pub get
+flutter run -d <device>
+```
 
-This project is a starting point for a Flutter application.
+## Desktop Notes
+- First run downloads the native library from GitHub Releases and caches it.
+- For offline or local builds, set `INFUSION_LIB_PATH` to the shared library.
 
-A few resources to get you started if this is your first Flutter project:
-
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Troubleshooting
+- `Could not find <libname>`: ensure the GitHub release for the current package version includes the correct OS/arch asset, or set `INFUSION_LIB_PATH`.

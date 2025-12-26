@@ -104,6 +104,14 @@ class InfusionLoader {
         _lib = DynamicLibrary.open(downloaded);
         return _lib!;
       }
+      final legacyName = _legacyLibNameForPlatform();
+      if (legacyName != null && legacyName != name) {
+        final legacyDownloaded = await _downloadDesktopLibrary(legacyName);
+        if (legacyDownloaded != null) {
+          _lib = DynamicLibrary.open(legacyDownloaded);
+          return _lib!;
+        }
+      }
     }
 
     throw StateError(
@@ -116,9 +124,25 @@ class InfusionLoader {
 
   static String _libNameForPlatform() {
     if (Platform.isMacOS) return 'libinfusion_ffi.dylib';
+    if (Platform.isLinux) {
+      final abi = Abi.current();
+      if (abi == Abi.linuxX64) return 'libinfusion_ffi-linux-x64.so';
+      if (abi == Abi.linuxArm64) return 'libinfusion_ffi-linux-arm64.so';
+      throw UnsupportedError('Unsupported Linux ABI: $abi');
+    }
+    if (Platform.isWindows) {
+      final abi = Abi.current();
+      if (abi == Abi.windowsX64) return 'infusion_ffi-windows-x64.dll';
+      if (abi == Abi.windowsArm64) return 'infusion_ffi-windows-arm64.dll';
+      throw UnsupportedError('Unsupported Windows ABI: $abi');
+    }
+    throw UnsupportedError('Unsupported desktop platform');
+  }
+
+  static String? _legacyLibNameForPlatform() {
     if (Platform.isLinux) return 'libinfusion_ffi.so';
     if (Platform.isWindows) return 'infusion_ffi.dll';
-    throw UnsupportedError('Unsupported desktop platform');
+    return null;
   }
 
   static Future<String?> _downloadDesktopLibrary(String name) async {
@@ -143,7 +167,7 @@ class InfusionLoader {
     }
 
     final uri = Uri.parse(
-      'https://github.com/dooapps/infusion/releases/download/v$version/$name',
+      'https://github.com/dooapps/infusion_ffi/releases/download/v$version/$name',
     );
     developer.log(
       'Downloading Infusion native library from $uri',
