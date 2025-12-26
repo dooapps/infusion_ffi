@@ -22,7 +22,7 @@ Releases must be public; private releases return 404 without auth.
 ## Usage
 ```yaml
 dependencies:
-  infusion_ffi: ^1.3.13
+  infusion_ffi: ^1.3.14
 ```
 
 Ensure releases host platform binaries named:

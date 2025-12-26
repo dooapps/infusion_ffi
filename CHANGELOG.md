@@ -1,3 +1,7 @@
+## 1.3.14
+- Desktop: Selects Linux/Windows binaries by architecture and requires per-arch release assets.
+- Release: Updates release automation for `dooapps/infusion_ffi` and desktop asset naming.
+
 ## 1.3.13
 - Fix(iOS): Expose public plugin header and declare Flutter dependency so CocoaPods generates the module.
 
