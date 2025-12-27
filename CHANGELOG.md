@@ -1,3 +1,6 @@
+## 1.3.19
+- Fix(iOS): Align podspec version/tag with the published package release.
+
 ## 1.3.18
 - Fix(iOS): Ensure XCFramework static library names are consistent between device and simulator slices for CocoaPods.
 
