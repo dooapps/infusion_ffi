@@ -1,3 +1,8 @@
+## 1.3.17
+- Breaking: `InfusionLoader` no longer accepts local overrides or bundled assets; desktop always downloads from Releases.
+- Test: Allow network access in widget tests for release downloads.
+- Docs: Remove `INFUSION_LIB_PATH` guidance.
+
 ## 1.3.16
 - Desktop: Validate bundled assets and package-resolved binaries against SHA-256 before loading.
 - Loader: Re-download cached binaries when checksums mismatch.

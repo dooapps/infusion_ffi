@@ -10,7 +10,7 @@ flutter run -d <device>
 
 ## Desktop Notes
 - First run downloads the native library from GitHub Releases and caches it.
-- For offline or local builds, set `INFUSION_LIB_PATH` to the shared library.
+- Ensure network access is available on first run.
 
 ## Troubleshooting
-- `Could not find <libname>`: ensure the GitHub release for the current package version includes the correct OS/arch asset, or set `INFUSION_LIB_PATH`.
+- `Could not find <libname>`: ensure the GitHub release for the current package version includes the correct OS/arch asset and that network access is allowed.

@@ -1,18 +1,14 @@
 import 'dart:developer' as developer;
 import 'dart:ffi';
 import 'dart:io';
-import 'dart:isolate';
-import 'dart:typed_data';
-
 import 'package:crypto/crypto.dart' as crypto;
-import 'package:flutter/services.dart' show rootBundle;
 import 'package:path/path.dart' as p;
 
 import 'version.dart';
 
 /// Loads Infusion native library.
 /// - Android/iOS: links prebuilt native provided by AAR/Pod (DynamicLibrary.process).
-/// - Desktop: tries bundled assets if present, otherwise downloads the matching release artifact.
+/// - Desktop: downloads the matching release artifact and caches it per version.
 class InfusionLoader {
   static DynamicLibrary? _lib;
   static const Map<String, String> _expectedSha256 = {
@@ -23,40 +19,8 @@ class InfusionLoader {
     'infusion_ffi-windows-arm64.dll': 'fb62d3d7d789391677ee97a7afefb023554e08eb7e9c517036f5b97b4ccdb6c8',
   };
 
-  /// Optional overrides for local path.
-  static Future<DynamicLibrary> load({
-    String? overrideLocalPath,
-  }) async {
+  static Future<DynamicLibrary> load() async {
     if (_lib != null) return _lib!;
-
-    // 0) Explicit environment override for local dev/testing
-    final envPath = Platform.environment['INFUSION_LIB_PATH'];
-    if (envPath != null && envPath.isNotEmpty) {
-      final envFile = File(envPath);
-      if (envFile.existsSync()) {
-        await _verifySha256File(
-          envFile,
-          p.basename(envPath),
-          source: 'INFUSION_LIB_PATH',
-          enforce: false,
-        );
-        _lib = DynamicLibrary.open(envPath);
-        return _lib!;
-      }
-    }
-    if (overrideLocalPath != null) {
-      final overrideFile = File(overrideLocalPath);
-      if (overrideFile.existsSync()) {
-        await _verifySha256File(
-          overrideFile,
-          p.basename(overrideLocalPath),
-          source: 'overrideLocalPath',
-          enforce: false,
-        );
-        _lib = DynamicLibrary.open(overrideLocalPath);
-        return _lib!;
-      }
-    }
 
     if (Platform.isAndroid || Platform.isIOS) {
       _lib = DynamicLibrary.process();
@@ -65,102 +29,19 @@ class InfusionLoader {
 
     final name = _libNameForPlatform();
 
-    // 1) Flutter assets (preferred when bundled)
-    try {
-      final assetPath = 'packages/infusion_ffi/lib/assets/$name';
-      final data = await rootBundle.load(assetPath);
-      final bytes = data.buffer.asUint8List();
-      final ok = _verifySha256Bytes(bytes, name, source: 'bundled asset');
-      if (!ok) {
-        throw StateError('checksum mismatch for bundled asset $name');
-      }
-      final dir = Directory(
-        p.join(Directory.systemTemp.path, 'infusion_ffi', 'assets', infusionFfiVersion),
-      );
-      if (!dir.existsSync()) {
-        dir.createSync(recursive: true);
-      }
-      final outFile = File(p.join(dir.path, name));
-      await outFile.writeAsBytes(bytes, flush: true);
-      _lib = DynamicLibrary.open(outFile.path);
-      return _lib!;
-    } catch (_) {
-      // Ignore if assets are unavailable or bundle is not initialized
-    }
-
-    // 2) Package Asset (bundled in pubspec for valid distribution, VM path)
-    // Fallback if download fails or if using a platform that bundles assets differently but wasn't caught above.
-    try {
-      final uri = await Isolate.resolvePackageUri(
-        Uri.parse('package:infusion_ffi/assets/$name'),
-      );
-      if (uri != null) {
-        final path = uri.toFilePath();
-        final file = File(path);
-        if (file.existsSync()) {
-          final ok = await _verifySha256File(file, name, source: 'package asset');
-          if (!ok) {
-            throw StateError('checksum mismatch for package asset $name');
-          }
-          _lib = DynamicLibrary.open(path);
-          return _lib!;
-        }
-      }
-    } catch (_) {
-      // Ignore errors if package resolution fails
-    }
-
-    // 3) Fallbacks for specific environment structures
-    try {
-      final uri = await Isolate.resolvePackageUri(
-        Uri.parse('package:infusion_ffi/assets/$name'),
-      );
-       if (uri == null && Platform.isMacOS) {
-        // Fallback: Check inside App.framework for bundled assets
-        // Executable is in Contents/MacOS/
-        // Assets are in Contents/Frameworks/App.framework/Resources/flutter_assets/packages/infusion_ffi/lib/assets/
-        final exeDir = File(Platform.resolvedExecutable).parent;
-        final candidate = p.join(
-          exeDir.path, 
-          '../Frameworks/App.framework/Resources/flutter_assets/packages/infusion_ffi/lib/assets/$name'
-        );
-        final normalized = p.normalize(candidate);
-        final file = File(normalized);
-        if (file.existsSync()) {
-          final ok = await _verifySha256File(file, name, source: 'app bundle asset');
-          if (!ok) {
-            throw StateError('checksum mismatch for app bundle asset $name');
-          }
-          _lib = DynamicLibrary.open(normalized);
-          return _lib!;
-        }
-      }
-    } catch (_) {
-      // Ignore errors if package resolution fails
-    }
-
-    // 4) Desktop: Dynamic Download (GitHub Releases)
+    // Desktop: Dynamic Download (GitHub Releases)
     if (Platform.isMacOS || Platform.isLinux || Platform.isWindows) {
       final downloaded = await _downloadDesktopLibrary(name);
       if (downloaded != null) {
         _lib = DynamicLibrary.open(downloaded);
         return _lib!;
       }
-      final legacyName = _legacyLibNameForPlatform();
-      if (legacyName != null && legacyName != name) {
-        final legacyDownloaded = await _downloadDesktopLibrary(legacyName);
-        if (legacyDownloaded != null) {
-          _lib = DynamicLibrary.open(legacyDownloaded);
-          return _lib!;
-        }
-      }
     }
 
     throw StateError(
       'Could not find $name. '
       'Ensure the release binaries for version '
-      '$infusionFfiVersion are available. '
-      'For local overrides, set INFUSION_LIB_PATH.',
+      '$infusionFfiVersion are available and network access is allowed.',
     );
   }
 
@@ -179,12 +60,6 @@ class InfusionLoader {
       throw UnsupportedError('Unsupported Windows ABI: $abi');
     }
     throw UnsupportedError('Unsupported desktop platform');
-  }
-
-  static String? _legacyLibNameForPlatform() {
-    if (Platform.isLinux) return 'libinfusion_ffi.so';
-    if (Platform.isWindows) return 'infusion_ffi.dll';
-    return null;
   }
 
   static Future<String?> _downloadDesktopLibrary(String name) async {
@@ -267,22 +142,6 @@ class InfusionLoader {
   static Future<String> _sha256OfFile(File file) async {
     final bytes = await file.readAsBytes();
     return crypto.sha256.convert(bytes).toString();
-  }
-
-  static bool _verifySha256Bytes(Uint8List bytes, String name,
-      {required String source}) {
-    final expected = _expectedSha256[name];
-    if (expected == null) return true;
-    final actual = crypto.sha256.convert(bytes).toString();
-    if (actual != expected) {
-      developer.log(
-        'Checksum mismatch for $name from $source (expected $expected, got $actual).',
-        name: 'infusion_ffi.loader',
-        level: 1000,
-      );
-      return false;
-    }
-    return true;
   }
 
   static Future<bool> _verifySha256File(
