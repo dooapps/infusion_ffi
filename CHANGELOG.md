@@ -1,3 +1,6 @@
+## 1.3.18
+- Fix(iOS): Ensure XCFramework static library names are consistent between device and simulator slices for CocoaPods.
+
 ## 1.3.17
 - Breaking: `InfusionLoader` no longer accepts local overrides or bundled assets; desktop always downloads from Releases.
 - Test: Allow network access in widget tests for release downloads.
