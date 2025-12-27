@@ -2,6 +2,7 @@ import 'dart:developer' as developer;
 import 'dart:ffi';
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart' as crypto;
 import 'package:flutter/services.dart' show rootBundle;
@@ -30,13 +31,31 @@ class InfusionLoader {
 
     // 0) Explicit environment override for local dev/testing
     final envPath = Platform.environment['INFUSION_LIB_PATH'];
-    if (envPath != null && envPath.isNotEmpty && File(envPath).existsSync()) {
-      _lib = DynamicLibrary.open(envPath);
-      return _lib!;
+    if (envPath != null && envPath.isNotEmpty) {
+      final envFile = File(envPath);
+      if (envFile.existsSync()) {
+        await _verifySha256File(
+          envFile,
+          p.basename(envPath),
+          source: 'INFUSION_LIB_PATH',
+          enforce: false,
+        );
+        _lib = DynamicLibrary.open(envPath);
+        return _lib!;
+      }
     }
-    if (overrideLocalPath != null && File(overrideLocalPath).existsSync()) {
-      _lib = DynamicLibrary.open(overrideLocalPath);
-      return _lib!;
+    if (overrideLocalPath != null) {
+      final overrideFile = File(overrideLocalPath);
+      if (overrideFile.existsSync()) {
+        await _verifySha256File(
+          overrideFile,
+          p.basename(overrideLocalPath),
+          source: 'overrideLocalPath',
+          enforce: false,
+        );
+        _lib = DynamicLibrary.open(overrideLocalPath);
+        return _lib!;
+      }
     }
 
     if (Platform.isAndroid || Platform.isIOS) {
@@ -50,6 +69,11 @@ class InfusionLoader {
     try {
       final assetPath = 'packages/infusion_ffi/lib/assets/$name';
       final data = await rootBundle.load(assetPath);
+      final bytes = data.buffer.asUint8List();
+      final ok = _verifySha256Bytes(bytes, name, source: 'bundled asset');
+      if (!ok) {
+        throw StateError('checksum mismatch for bundled asset $name');
+      }
       final dir = Directory(
         p.join(Directory.systemTemp.path, 'infusion_ffi', 'assets', infusionFfiVersion),
       );
@@ -57,7 +81,7 @@ class InfusionLoader {
         dir.createSync(recursive: true);
       }
       final outFile = File(p.join(dir.path, name));
-      await outFile.writeAsBytes(data.buffer.asUint8List(), flush: true);
+      await outFile.writeAsBytes(bytes, flush: true);
       _lib = DynamicLibrary.open(outFile.path);
       return _lib!;
     } catch (_) {
@@ -72,7 +96,12 @@ class InfusionLoader {
       );
       if (uri != null) {
         final path = uri.toFilePath();
-        if (File(path).existsSync()) {
+        final file = File(path);
+        if (file.existsSync()) {
+          final ok = await _verifySha256File(file, name, source: 'package asset');
+          if (!ok) {
+            throw StateError('checksum mismatch for package asset $name');
+          }
           _lib = DynamicLibrary.open(path);
           return _lib!;
         }
@@ -96,7 +125,12 @@ class InfusionLoader {
           '../Frameworks/App.framework/Resources/flutter_assets/packages/infusion_ffi/lib/assets/$name'
         );
         final normalized = p.normalize(candidate);
-        if (File(normalized).existsSync()) {
+        final file = File(normalized);
+        if (file.existsSync()) {
+          final ok = await _verifySha256File(file, name, source: 'app bundle asset');
+          if (!ok) {
+            throw StateError('checksum mismatch for app bundle asset $name');
+          }
           _lib = DynamicLibrary.open(normalized);
           return _lib!;
         }
@@ -167,16 +201,8 @@ class InfusionLoader {
     }
     final outFile = File(p.join(dir.path, name));
     if (outFile.existsSync() && outFile.lengthSync() > 0) {
-      final expected = _expectedSha256[name];
-      if (expected == null) {
-        developer.log(
-          'Using cached Infusion native library at ${outFile.path}',
-          name: 'infusion_ffi.loader',
-        );
-        return outFile.path;
-      }
-      final actual = await _sha256OfFile(outFile);
-      if (actual == expected) {
+      final ok = await _verifySha256File(outFile, name, source: 'cache');
+      if (ok) {
         developer.log(
           'Using cached Infusion native library at ${outFile.path}',
           name: 'infusion_ffi.loader',
@@ -219,17 +245,12 @@ class InfusionLoader {
       await response.pipe(sink);
       await sink.flush();
       await sink.close();
-      final expected = _expectedSha256[name];
-      if (expected != null) {
-        final actual = await _sha256OfFile(outFile);
-        if (actual != expected) {
-          try {
-            outFile.deleteSync();
-          } catch (_) {}
-          throw StateError(
-            'Checksum mismatch for $name (expected $expected, got $actual).',
-          );
-        }
+      final ok = await _verifySha256File(outFile, name, source: 'download');
+      if (!ok) {
+        try {
+          outFile.deleteSync();
+        } catch (_) {}
+        throw StateError('Checksum mismatch for $name after download.');
       }
       client.close(force: true);
       return outFile.path;
@@ -246,5 +267,41 @@ class InfusionLoader {
   static Future<String> _sha256OfFile(File file) async {
     final bytes = await file.readAsBytes();
     return crypto.sha256.convert(bytes).toString();
+  }
+
+  static bool _verifySha256Bytes(Uint8List bytes, String name,
+      {required String source}) {
+    final expected = _expectedSha256[name];
+    if (expected == null) return true;
+    final actual = crypto.sha256.convert(bytes).toString();
+    if (actual != expected) {
+      developer.log(
+        'Checksum mismatch for $name from $source (expected $expected, got $actual).',
+        name: 'infusion_ffi.loader',
+        level: 1000,
+      );
+      return false;
+    }
+    return true;
+  }
+
+  static Future<bool> _verifySha256File(
+    File file,
+    String name, {
+    required String source,
+    bool enforce = true,
+  }) async {
+    final expected = _expectedSha256[name];
+    if (expected == null) return true;
+    final actual = await _sha256OfFile(file);
+    if (actual != expected) {
+      developer.log(
+        'Checksum mismatch for $name from $source (expected $expected, got $actual).',
+        name: 'infusion_ffi.loader',
+        level: 1000,
+      );
+      return !enforce;
+    }
+    return true;
   }
 }

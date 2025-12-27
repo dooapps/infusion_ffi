@@ -1,3 +1,7 @@
+## 1.3.16
+- Desktop: Validate bundled assets and package-resolved binaries against SHA-256 before loading.
+- Loader: Re-download cached binaries when checksums mismatch.
+
 ## 1.3.15
 - Android: Explicitly loads the native library for zero-config FFI.
 - Desktop: Verifies downloaded binaries with SHA-256 checksums.
