@@ -12,17 +12,31 @@ import 'version.dart';
 class InfusionLoader {
   static DynamicLibrary? _lib;
   static const Map<String, String> _expectedSha256 = {
-    'libinfusion_ffi.dylib': 'd4e3cb7026fe94fc1cb067b53e41236280cc9aa72b001819fc2475206200b3b2',
-    'libinfusion_ffi-linux-x64.so': '8eccfa05d2d8def81e0c2c9482a0500c849795bdc59df034d8196a4d61ae054a',
-    'libinfusion_ffi-linux-arm64.so': 'e3e5f90724fb9ad240919dc1636ebb637235166eda32694acfc1539516d1f3e5',
-    'infusion_ffi-windows-x64.dll': '326225a8e052cd0b791b925fc806844d53585f207ec5e490e86269e178e6480c',
-    'infusion_ffi-windows-arm64.dll': 'fb62d3d7d789391677ee97a7afefb023554e08eb7e9c517036f5b97b4ccdb6c8',
+    'libinfusion_ffi.dylib':
+        'd4e3cb7026fe94fc1cb067b53e41236280cc9aa72b001819fc2475206200b3b2',
+    'libinfusion_ffi-linux-x64.so':
+        '8eccfa05d2d8def81e0c2c9482a0500c849795bdc59df034d8196a4d61ae054a',
+    'libinfusion_ffi-linux-arm64.so':
+        'e3e5f90724fb9ad240919dc1636ebb637235166eda32694acfc1539516d1f3e5',
+    'infusion_ffi-windows-x64.dll':
+        '326225a8e052cd0b791b925fc806844d53585f207ec5e490e86269e178e6480c',
+    'infusion_ffi-windows-arm64.dll':
+        'fb62d3d7d789391677ee97a7afefb023554e08eb7e9c517036f5b97b4ccdb6c8',
   };
 
   static Future<DynamicLibrary> load() async {
     if (_lib != null) return _lib!;
 
-    if (Platform.isAndroid || Platform.isIOS) {
+    if (Platform.isAndroid) {
+      try {
+        _lib = DynamicLibrary.open('libinfusion.so');
+      } catch (_) {
+        _lib = DynamicLibrary.open('libinfusion_ffi.so');
+      }
+      return _lib!;
+    }
+
+    if (Platform.isIOS) {
       _lib = DynamicLibrary.process();
       return _lib!;
     }

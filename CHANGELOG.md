@@ -1,3 +1,7 @@
+## 1.3.20
+- Android: load `libinfusion.so` when present (fallback to `libinfusion_ffi.so`) to support new bundles.
+- Debug: redact `newVault` config logging and limit it to debug builds to avoid leaking secrets.
+
 ## 1.3.19
 - Fix(iOS): Align podspec version/tag with the published package release.
 
