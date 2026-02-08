@@ -148,6 +148,25 @@ typedef _CapVerifySelfD = int Function(
   ffi.Pointer<ffi.Int32>,
 );
 
+typedef _CidC = ffi.Int32 Function(
+    ffi.Pointer<_InfSlice>, ffi.Pointer<ffi.Uint8>);
+typedef _CidD = int Function(ffi.Pointer<_InfSlice>, ffi.Pointer<ffi.Uint8>);
+
+typedef _SignC = ffi.Int32 Function(
+    ffi.Pointer<ffi.Uint8>, ffi.Pointer<_InfSlice>, ffi.Pointer<ffi.Uint8>);
+typedef _SignD = int Function(
+    ffi.Pointer<ffi.Uint8>, ffi.Pointer<_InfSlice>, ffi.Pointer<ffi.Uint8>);
+
+typedef _VerifySigC = ffi.Int32 Function(ffi.Pointer<ffi.Uint8>,
+    ffi.Pointer<_InfSlice>, ffi.Pointer<ffi.Uint8>, ffi.Pointer<ffi.Int32>);
+typedef _VerifySigD = int Function(ffi.Pointer<ffi.Uint8>,
+    ffi.Pointer<_InfSlice>, ffi.Pointer<ffi.Uint8>, ffi.Pointer<ffi.Int32>);
+
+typedef _DerivePubC = ffi.Int32 Function(
+    ffi.Pointer<ffi.Uint8>, ffi.Pointer<ffi.Uint8>);
+typedef _DerivePubD = int Function(
+    ffi.Pointer<ffi.Uint8>, ffi.Pointer<ffi.Uint8>);
+
 class InfusionNative {
   /// Creates a new VaultContext. Caller owns the pointer and must free it.
   static Future<ffi.Pointer<VaultContext>> newVault(
@@ -549,6 +568,72 @@ class InfusionNative {
     return copy;
   }
 
+  static Future<Uint8List> cid(Uint8List data) async {
+    final lib = await InfusionLoader.load();
+    final f = lib.lookupFunction<_CidC, _CidD>('infusion_cid');
+    final outCid = pkgffi.calloc<ffi.Uint8>(32);
+    final sPtr = _allocSlice(data);
+    try {
+      final rc = f(sPtr, outCid);
+      if (rc != 0) throw StateError(_lastError(lib));
+      return Uint8List.fromList(outCid.asTypedList(32));
+    } finally {
+      _releaseSlice(sPtr);
+      pkgffi.calloc.free(outCid);
+    }
+  }
+
+  static Future<Uint8List> sign(Uint8List seed32, Uint8List msg) async {
+    final lib = await InfusionLoader.load();
+    final f = lib.lookupFunction<_SignC, _SignD>('infusion_sign');
+    final sPtr = pkgffi.calloc<ffi.Uint8>(32)..asTypedList(32).setAll(0, seed32);
+    final mPtr = _allocSlice(msg);
+    final outSig = pkgffi.calloc<ffi.Uint8>(64);
+    try {
+      final rc = f(sPtr, mPtr, outSig);
+      if (rc != 0) throw StateError(_lastError(lib));
+      return Uint8List.fromList(outSig.asTypedList(64));
+    } finally {
+      pkgffi.calloc.free(sPtr);
+      _releaseSlice(mPtr);
+      pkgffi.calloc.free(outSig);
+    }
+  }
+
+  static Future<bool> verifySig(
+      Uint8List pub32, Uint8List msg, Uint8List sig64) async {
+    final lib = await InfusionLoader.load();
+    final f = lib.lookupFunction<_VerifySigC, _VerifySigD>('infusion_verify_sig');
+    final pPtr = pkgffi.calloc<ffi.Uint8>(32)..asTypedList(32).setAll(0, pub32);
+    final mPtr = _allocSlice(msg);
+    final sPtr = pkgffi.calloc<ffi.Uint8>(64)..asTypedList(64).setAll(0, sig64);
+    final outOk = pkgffi.calloc<ffi.Int32>();
+    try {
+      final rc = f(pPtr, mPtr, sPtr, outOk);
+      if (rc != 0) throw StateError(_lastError(lib));
+      return outOk.value != 0;
+    } finally {
+      pkgffi.calloc.free(pPtr);
+      _releaseSlice(mPtr);
+      pkgffi.calloc.free(sPtr);
+      pkgffi.calloc.free(outOk);
+    }
+  }
+
+  static Future<Uint8List> derivePubkey(Uint8List seed32) async {
+    final lib = await InfusionLoader.load();
+    final f = lib.lookupFunction<_DerivePubC, _DerivePubD>('infusion_derive_pubkey');
+    final sPtr = pkgffi.calloc<ffi.Uint8>(32)..asTypedList(32).setAll(0, seed32);
+    final outPub = pkgffi.calloc<ffi.Uint8>(32);
+    try {
+      final rc = f(sPtr, outPub);
+      if (rc != 0) throw StateError(_lastError(lib));
+      return Uint8List.fromList(outPub.asTypedList(32));
+    } finally {
+      pkgffi.calloc.free(sPtr);
+      pkgffi.calloc.free(outPub);
+    }
+  }
   static String _redactHex(String hex) {
     if (hex.length <= 8) return '***';
     final prefix = hex.substring(0, 6);

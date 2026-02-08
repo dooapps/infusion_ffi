@@ -43,8 +43,15 @@ class InfusionLoader {
 
     final name = _libNameForPlatform();
 
-    // Desktop: Dynamic Download (GitHub Releases)
+    // Desktop: Check for local build first
     if (Platform.isMacOS || Platform.isLinux || Platform.isWindows) {
+      final localLib = _checkLocalLibrary(name);
+      if (localLib != null) {
+        developer.log('Using local Infusion native library at $localLib', name: 'infusion_ffi.loader');
+        _lib = DynamicLibrary.open(localLib);
+        return _lib!;
+      }
+
       final downloaded = await _downloadDesktopLibrary(name);
       if (downloaded != null) {
         _lib = DynamicLibrary.open(downloaded);
@@ -176,5 +183,24 @@ class InfusionLoader {
       return !enforce;
     }
     return true;
+  }
+
+  static String? _checkLocalLibrary(String name) {
+    // Check in standard build locations relative to the workspace
+    final possiblePaths = [
+      // target/release/libinfusion_ffi.dylib
+      p.join(Directory.current.path, 'target', 'release', name),
+      // In case we are running from Ledit but infusion is elsewhere
+      p.join('/Volumes/Dev/Projects/FinbBerLink/packages/infusion', 'target', 'release', name),
+      // Host build
+      p.join('/Volumes/Dev/Projects/FinbBerLink/packages/infusion', 'target', 'debug', name),
+    ];
+
+    for (final path in possiblePaths) {
+      if (File(path).existsSync()) {
+        return path;
+      }
+    }
+    return null;
   }
 }

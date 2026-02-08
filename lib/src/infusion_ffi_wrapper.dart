@@ -129,6 +129,30 @@ class InfusionFFI {
     final (ok, code, cid) = await InfusionNative.verify(frame);
     return VerifyResult(ok: ok, code: code, cid: cid);
   }
+
+  /// Computes a BLAKE3 CID for the given data using Infusion.
+  static Future<Uint8List> cid(Uint8List data) {
+    return InfusionNative.cid(data);
+  }
+
+  /// Signs a message using a 32-byte seed.
+  static Future<Uint8List> signWithSeed(Uint8List seed32, Uint8List msg) {
+    return InfusionNative.sign(seed32, msg);
+  }
+
+  /// Verifies an Ed25519 signature using Infusion.
+  static Future<bool> verifySignature({
+    required Uint8List pub32,
+    required Uint8List msg,
+    required Uint8List sig64,
+  }) {
+    return InfusionNative.verifySig(pub32, msg, sig64);
+  }
+
+  /// Derives the public key from a 32-byte signing seed.
+  static Future<Uint8List> derivePubkey(Uint8List seed32) {
+    return InfusionNative.derivePubkey(seed32);
+  }
 }
 
 class VerifyResult {
