@@ -1,3 +1,8 @@
+## 1.4.0-dev.1
+- Add bundled Wasm runtime path for web and validate the browser flow locally.
+- Make the package web-safe with conditional loader/native backends.
+- Exclude generated example artifacts from the publish archive for local release testing.
+
 ## 1.3.20
 - Android: load `libinfusion.so` when present (fallback to `libinfusion_ffi.so`) to support new bundles.
 - Debug: redact `newVault` config logging and limit it to debug builds to avoid leaking secrets.

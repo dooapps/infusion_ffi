@@ -1,0 +1,22 @@
+PODS:
+  - Flutter (1.0.0)
+  - infusion_ffi (1.4.0):
+    - Flutter
+
+DEPENDENCIES:
+  - Flutter (from `Flutter`)
+  - infusion_ffi (from `.symlinks/plugins/infusion_ffi/ios`)
+
+EXTERNAL SOURCES:
+  Flutter:
+    :path: Flutter
+  infusion_ffi:
+    :path: ".symlinks/plugins/infusion_ffi/ios"
+
+SPEC CHECKSUMS:
+  Flutter: cabc95a1d2626b1b06e7179b784ebcf0c0cde467
+  infusion_ffi: 6f6f4546f140a3dea871263848085618c63fcf85
+
+PODFILE CHECKSUM: 3c63482e143d1b91d2d2560aee9fb04ecc74ac7e
+
+COCOAPODS: 1.16.2

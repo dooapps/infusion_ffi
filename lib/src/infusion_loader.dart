@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:crypto/crypto.dart' as crypto;
 import 'package:path/path.dart' as p;
 
+import 'desktop_release_checksums.dart';
 import 'version.dart';
 
 /// Loads Infusion native library.
@@ -11,18 +12,6 @@ import 'version.dart';
 /// - Desktop: downloads the matching release artifact and caches it per version.
 class InfusionLoader {
   static DynamicLibrary? _lib;
-  static const Map<String, String> _expectedSha256 = {
-    'libinfusion_ffi.dylib':
-        'd4e3cb7026fe94fc1cb067b53e41236280cc9aa72b001819fc2475206200b3b2',
-    'libinfusion_ffi-linux-x64.so':
-        '8eccfa05d2d8def81e0c2c9482a0500c849795bdc59df034d8196a4d61ae054a',
-    'libinfusion_ffi-linux-arm64.so':
-        'e3e5f90724fb9ad240919dc1636ebb637235166eda32694acfc1539516d1f3e5',
-    'infusion_ffi-windows-x64.dll':
-        '326225a8e052cd0b791b925fc806844d53585f207ec5e490e86269e178e6480c',
-    'infusion_ffi-windows-arm64.dll':
-        'fb62d3d7d789391677ee97a7afefb023554e08eb7e9c517036f5b97b4ccdb6c8',
-  };
 
   static Future<DynamicLibrary> load() async {
     if (_lib != null) return _lib!;
@@ -47,7 +36,8 @@ class InfusionLoader {
     if (Platform.isMacOS || Platform.isLinux || Platform.isWindows) {
       final localLib = _checkLocalLibrary(name);
       if (localLib != null) {
-        developer.log('Using local Infusion native library at $localLib', name: 'infusion_ffi.loader');
+        developer.log('Using local Infusion native library at $localLib',
+            name: 'infusion_ffi.loader');
         _lib = DynamicLibrary.open(localLib);
         return _lib!;
       }
@@ -171,7 +161,7 @@ class InfusionLoader {
     required String source,
     bool enforce = true,
   }) async {
-    final expected = _expectedSha256[name];
+    final expected = kInfusionDesktopReleaseSha256[name];
     if (expected == null) return true;
     final actual = await _sha256OfFile(file);
     if (actual != expected) {
@@ -191,9 +181,11 @@ class InfusionLoader {
       // target/release/libinfusion_ffi.dylib
       p.join(Directory.current.path, 'target', 'release', name),
       // In case we are running from Ledit but infusion is elsewhere
-      p.join('/Volumes/Dev/Projects/FinbBerLink/packages/infusion', 'target', 'release', name),
+      p.join('/Volumes/Dev/Projects/FinbBerLink/packages/infusion', 'target',
+          'release', name),
       // Host build
-      p.join('/Volumes/Dev/Projects/FinbBerLink/packages/infusion', 'target', 'debug', name),
+      p.join('/Volumes/Dev/Projects/FinbBerLink/packages/infusion', 'target',
+          'debug', name),
     ];
 
     for (final path in possiblePaths) {

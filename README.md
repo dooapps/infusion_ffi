@@ -4,6 +4,7 @@ Public Flutter FFI plugin for Infusion without Rust sources.
 
 - Android: bundled jniLibs in the package (no download).
 - iOS: bundled `XCFramework` in the package (no download).
+- Web: bundled `infusion_wasm.wasm` loaded from Flutter assets.
 - Desktop: downloads prebuilt binaries from public GitHub Releases on first use and caches per version.
 
 Core code remains private. This repository exposes only the public Dart/Flutter wrapper and minimal platform glue.
@@ -15,6 +16,7 @@ Releases must be public; private releases return 404 without auth.
 | --- | --- | --- |
 | Android | arm64-v8a, armeabi-v7a, x86_64 | Bundled .so (no download) |
 | iOS | arm64, simulator (arm64/x86_64) | Bundled XCFramework (no download) |
+| Web | Browser Wasm | Bundled `.wasm` asset |
 | macOS | universal (arm64 + x86_64) | Downloaded on first use |
 | Linux | x86_64, arm64 | Downloaded on first use |
 | Windows | x86_64, arm64 | Downloaded on first use |
@@ -33,7 +35,7 @@ Ensure releases host platform binaries named:
 - Windows arm64: infusion_ffi-windows-arm64.dll
 
 ## API
-Import and call the loader before FFI symbol lookups:
+Import and call the loader before native or Wasm symbol lookups:
 ```dart
 import 'package:infusion_ffi/infusion_ffi.dart';
 
@@ -41,13 +43,15 @@ final lib = await InfusionLoader.load();
 ```
 
 ## Zero-config Loading
-`InfusionLoader.load()` resolves the native library in this order:
+`InfusionLoader.load()` resolves the runtime in this order:
 1) Android/iOS: bundled native libs (AAR/XCFramework)
-2) Desktop: GitHub Release download, cached in `systemTemp/infusion_ffi/<version>` with SHA-256 verification
+2) Web: bundled Wasm asset from `packages/infusion_ffi/assets/infusion_wasm.wasm`
+3) Desktop: GitHub Release download, cached in `systemTemp/infusion_ffi/<version>` with SHA-256 verification
 
 ## Testing
 Flutter widget tests block `HttpClient` by default. If you run loader tests in `flutter_test`,
 allow network access (or prefer `integration_test`) so the release download can complete.
+On web, prefer validating Wasm loading in a real Flutter web app; `flutter_test` may not serve package assets consistently.
 
 ## Advanced Security
 
