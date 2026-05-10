@@ -1,3 +1,24 @@
+## 1.5.0-dev.1
+- chore: align pubspec version with published releases and lock version constant.
+
+## 1.4.4-dev.2
+- perf(core): pre-allocate `Vec` in `aad_bytes()` and `serialize()` — `serialize` 64B–16KB is **−62–67%** faster.
+- perf(core): introduce private `seal_inner()` — eliminates double `aad_bytes()` call and double serialization.
+- perf(core): direct `match` dispatch in `seal()`/`open()` — removes `Box<dyn AeadImpl>` vtable allocation.
+- perf(core): replace generic `serde_json::Value` with typed `FramePolicy` struct in `open_bytes`.
+- perf(core): add `open_bytes_with_token()` — avoids bincode roundtrip in the FFI path.
+- perf(ffi): pre-compute `SigningKey` in `VaultContext::new` — eliminates Ed25519 derivation per `seal` call.
+- perf(ffi): eliminate triple CBOR→bincode→bincode conversion in `infusion_open` / `infusion_open_with_requester`.
+- perf(ffi): merge two `thread_rng()` calls into a single instance in `infusion_seal`.
+- chore(deps): update 26 Rust packages via `cargo update` (blake3 1.8.5, rand 0.8.6, serde_json 1.0.149, among others).
+- chore(deps): update `flutter_lints` 3.0→6.0 across plugin, example, and test apps.
+
+## 1.4.4-dev.1
+- Web: bundle `infusion_wasm.wasm` as a Flutter asset — zero-config web support.
+- Web: conditional loader/native backends (`infusion_loader_web.dart`, `infusion_native_web.dart`).
+- Web: `InfusionWasmRuntime` handles JS interop for seal/open on web targets.
+- Stub: `infusion_loader_stub.dart` and `infusion_native_stub.dart` for unsupported platforms.
+
 ## 1.4.0-dev.1
 - Add bundled Wasm runtime path for web and validate the browser flow locally.
 - Make the package web-safe with conditional loader/native backends.
