@@ -1,5 +1,8 @@
 # infusion_ffi
 
+![Pub Version](https://img.shields.io/pub/v/infusion_ffi)
+![Build Status](https://github.com/me-inn/pkg-infusion/actions/workflows/ci.yml/badge.svg)
+
 Public Flutter FFI plugin for Infusion without Rust sources.
 
 - Android: bundled jniLibs in the package (no download).
