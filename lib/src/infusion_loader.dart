@@ -178,13 +178,11 @@ class InfusionLoader {
   static String? _checkLocalLibrary(String name) {
     // Check in standard build locations relative to the workspace
     final possiblePaths = [
-      // target/release/libinfusion_ffi.dylib
       p.join(Directory.current.path, 'target', 'release', name),
-      // In case we are running from Ledit but infusion is elsewhere
-      p.join('/Volumes/Dev/Projects/FinbBerLink/packages/infusion', 'target',
+      p.join(Directory.current.path, 'target', 'debug', name),
+      p.join('/Volumes/Dev/Projects/me-inn/packages/infusion', 'target',
           'release', name),
-      // Host build
-      p.join('/Volumes/Dev/Projects/FinbBerLink/packages/infusion', 'target',
+      p.join('/Volumes/Dev/Projects/me-inn/packages/infusion', 'target',
           'debug', name),
     ];
 
