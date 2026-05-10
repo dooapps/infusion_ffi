@@ -2,6 +2,7 @@
 
 ![Pub Version](https://img.shields.io/pub/v/infusion_ffi)
 ![Build Status](https://github.com/me-inn/pkg-infusion/actions/workflows/ci.yml/badge.svg)
+![Style](https://img.shields.io/badge/style-effective__dart-40c4ff.svg)
 
 Public Flutter FFI plugin for Infusion without Rust sources.
 
