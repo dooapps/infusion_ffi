@@ -145,6 +145,19 @@ class InfusionFFI {
   static Future<Uint8List> derivePubkey(Uint8List seed32) {
     return InfusionNative.derivePubkey(seed32);
   }
+
+  /// SHA-256 hash of [data] bytes.
+  static Future<Uint8List> sha256(Uint8List data) {
+    return InfusionNative.sha256(data);
+  }
+
+  /// SHA-256 of UTF-8 [input], returned as lowercase hex string.
+  /// Used for protocol nonces (e.g. Apple OIDC).
+  static Future<String> sha256Hex(String input) async {
+    final bytes = Uint8List.fromList(utf8.encode(input));
+    final hash = await InfusionNative.sha256(bytes);
+    return hash.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+  }
 }
 
 class VerifyResult {

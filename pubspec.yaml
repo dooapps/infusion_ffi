@@ -1,7 +1,13 @@
 name: infusion_ffi
-description: Public Flutter plugin for Infusion (core closed-source). Mobile uses bundled AAR/XCFramework, web uses bundled Wasm, and desktop downloads binaries from public GitHub Releases.
+description: Flutter plugin for the Infusion crypto vault — AEAD encryption, Ed25519 signing, BLAKE3 CIDs, BIP-39 wallets, and capability tokens. Prebuilt binaries for all platforms.
 version: 1.5.0-dev.1
 homepage: https://dooapps.dev
+repository: https://github.com/dooapps/infusion_ffi
+topics:
+  - cryptography
+  - encryption
+  - security
+  - ffi
 environment:
   sdk: ">=3.2.0 <4.0.0"
   flutter: ">=3.22.0"

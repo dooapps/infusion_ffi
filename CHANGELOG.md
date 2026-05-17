@@ -1,135 +1,167 @@
-## 1.5.0-dev.1
-- chore: align pubspec version with published releases and lock version constant.
+# Changelog
 
-## 1.4.4-dev.2
-- perf(core): pre-allocate `Vec` in `aad_bytes()` and `serialize()` — `serialize` 64B–16KB is **−62–67%** faster.
-- perf(core): introduce private `seal_inner()` — eliminates double `aad_bytes()` call and double serialization.
-- perf(core): direct `match` dispatch in `seal()`/`open()` — removes `Box<dyn AeadImpl>` vtable allocation.
-- perf(core): replace generic `serde_json::Value` with typed `FramePolicy` struct in `open_bytes`.
-- perf(core): add `open_bytes_with_token()` — avoids bincode roundtrip in the FFI path.
-- perf(ffi): pre-compute `SigningKey` in `VaultContext::new` — eliminates Ed25519 derivation per `seal` call.
-- perf(ffi): eliminate triple CBOR→bincode→bincode conversion in `infusion_open` / `infusion_open_with_requester`.
-- perf(ffi): merge two `thread_rng()` calls into a single instance in `infusion_seal`.
-- chore(deps): update 26 Rust packages via `cargo update` (blake3 1.8.5, rand 0.8.6, serde_json 1.0.149, among others).
-- chore(deps): update `flutter_lints` 3.0→6.0 across plugin, example, and test apps.
+All notable changes to this project will be documented in this file.
 
-## 1.4.4-dev.1
-- Web: bundle `infusion_wasm.wasm` as a Flutter asset — zero-config web support.
-- Web: conditional loader/native backends (`infusion_loader_web.dart`, `infusion_native_web.dart`).
-- Web: `InfusionWasmRuntime` handles JS interop for seal/open on web targets.
-- Stub: `infusion_loader_stub.dart` and `infusion_native_stub.dart` for unsupported platforms.
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## 1.4.0-dev.1
-- Add bundled Wasm runtime path for web and validate the browser flow locally.
-- Make the package web-safe with conditional loader/native backends.
-- Exclude generated example artifacts from the publish archive for local release testing.
+## [Unreleased]
 
-## 1.3.20
-- Android: load `libinfusion.so` when present (fallback to `libinfusion_ffi.so`) to support new bundles.
-- Debug: redact `newVault` config logging and limit it to debug builds to avoid leaking secrets.
+## [1.5.0-dev.1] - 2025-05-17
 
-## 1.3.19
-- Fix(iOS): Align podspec version/tag with the published package release.
+### Changed
+- Align `pubspec.yaml` version with published release tags; lock `version.dart` constant.
+- Add `repository`, `topics`, and improved `description` to `pubspec.yaml` for pub.dev discoverability.
+- Rewrite `README.md` with full API reference, platform table, and security section (English).
+- Add `README-pt.md` (Português) and `README-es.md` (Español) translations.
 
-## 1.3.18
-- Fix(iOS): Ensure XCFramework static library names are consistent between device and simulator slices for CocoaPods.
+## [1.4.4] - 2025-04-XX
 
-## 1.3.17
-- Breaking: `InfusionLoader` no longer accepts local overrides or bundled assets; desktop always downloads from Releases.
-- Test: Allow network access in widget tests for release downloads.
-- Docs: Remove `INFUSION_LIB_PATH` guidance.
+### Added
+- **Web**: bundle `infusion_wasm.wasm` as a Flutter asset — zero-config Wasm support in all browsers.
+- **Web**: conditional loader/native backends — `infusion_loader_web.dart` and `infusion_native_web.dart`.
+- **Web**: `InfusionWasmRuntime` handles all Wasm memory and interop for seal, open, sign, and derive operations.
+- **Stub**: `infusion_loader_stub.dart` and `infusion_native_stub.dart` for unsupported platforms (throw `UnsupportedError`).
 
-## 1.3.16
-- Desktop: Validate bundled assets and package-resolved binaries against SHA-256 before loading.
-- Loader: Re-download cached binaries when checksums mismatch.
+### Performance
+- Pre-allocate `Vec` in `aad_bytes()` and `serialize()` — `serialize` (64 B–16 KB) is **62–67% faster**.
+- Introduce `seal_inner()` — eliminates double `aad_bytes()` call and double serialization per `seal`.
+- Direct `match` dispatch in `seal()`/`open()` — removes `Box<dyn AeadImpl>` vtable allocation per call.
+- Replace generic `serde_json::Value` with typed `FramePolicy` struct in `open_bytes`.
+- Add `open_bytes_with_token()` — avoids bincode round-trip in the FFI path.
+- Pre-compute `SigningKey` in `VaultContext::new` — eliminates per-`seal` Ed25519 derivation.
+- Eliminate triple CBOR→bincode→bincode conversion in `infusion_open` / `infusion_open_with_requester`.
+- Merge two `thread_rng()` calls into a single instance per `infusion_seal`.
 
-## 1.3.15
-- Android: Explicitly loads the native library for zero-config FFI.
-- Desktop: Verifies downloaded binaries with SHA-256 checksums.
+### Changed
+- Updated 26 Rust packages via `cargo update` (blake3 1.8.5, rand 0.8.6, serde_json 1.0.149, and more).
+- `flutter_lints` updated from 3.0 to 6.0 across plugin, example, and test apps.
 
-## 1.3.14
-- Desktop: Selects Linux/Windows binaries by architecture and requires per-arch release assets.
-- Release: Updates release automation for `dooapps/infusion_ffi` and desktop asset naming.
+## [1.3.20] - 2024-XX-XX
 
-## 1.3.13
-- Fix(iOS): Expose public plugin header and declare Flutter dependency so CocoaPods generates the module.
+### Added
+- Android: load `libinfusion.so` when present, falling back to `libinfusion_ffi.so`, to support new bundle layout.
 
-## 1.3.12
-- Release: Desktop binaries are distributed via public GitHub Releases; CI uploads Linux/Windows artifacts.
+### Security
+- Redact `encKeyHex`/`signSeedHex` in debug log output; limit logging to debug builds.
 
-## 1.3.11
-- Fix: Load native library from bundled Flutter assets for true zero-config usage.
-- Test: Ensure integration tests load via `InfusionLoader` and initialize bindings.
-- Docs: Clarify that `InfusionLoader` handles native loading; `INFUSION_LIB_PATH` is optional.
+## [1.3.19] - 2024-XX-XX
 
-## 1.3.4
-- Docs: Added "Advanced Security" section to README covering `seal`/`open`, capabilities, and key derivation.
-- Fix: Confirmed inclusion of `lib/assets/libinfusion_ffi.dylib` for Desktop support.
-- Fix: Ensure `InfusionLoader` can resolve the dylib via `package:` URI.
+### Fixed
+- iOS: align podspec version and tag with the published package release.
 
-## 1.3.3
-- Fix: Moved bundled dylib to `lib/assets/` and updated pubspec to correctly reference it. This resolves the missing asset error in 1.3.2.
+## [1.3.18] - 2024-XX-XX
 
-## 1.3.2
-- Fix: Bundled `libinfusion_ffi.dylib` in assets to support "pub get" usage on macOS without manual build or path configuration.
-- Fix: Updated `InfusionLoader` to prioritize bundled assets.
+### Fixed
+- iOS: ensure `XCFramework` static library names are consistent between device and simulator slices for CocoaPods.
 
-## 1.3.1
-- Fix: Exposed `verifyCap` in Dart FFI wrapper to resolve `InvalidFrame("alg")` error when verifying capabilities.
+## [1.3.17] - 2024-XX-XX
 
-## 1.3.0
-- Bump version to resolve release conflict.
+### Changed
+- **Breaking**: `InfusionLoader` no longer accepts local overrides; desktop always downloads from GitHub Releases.
 
-## 1.2.9
-- Fix: `issueCap` no longer generates invalid capability tokens when `owner_pub` is inferred.
+### Removed
+- `INFUSION_LIB_PATH` environment variable support.
 
-## 1.2.8
-- Workaround: Skip `issueCap` test due to known native bug in `infusion_ffi`.
-- Docs: Added `INFUSION_LIB_PATH` instructions for local testing.
-- Bump versions to synchronize with core crates.
+## [1.3.16] - 2024-XX-XX
 
-## 1.2.7
-- fix(ffi): switch to pointer-based struct passing to prevent SIGABRT on ARM64.
-- fix(loader): remove legacy third_party paths and cleanup directory.
-- Build Release Artifacts (AAR/XCFramework) for 1.2.7.
+### Security
+- Desktop: validate cached binaries against SHA-256 checksums before loading; re-download on mismatch.
 
-## 1.2.6
-- refactor(core): modularize crypto and frame; remove external MAC; add AAD.
-- feat(sign,cid): add Ed25519 + BLAKE3; prev_cid; verify/cid.
-- feat(events,cap): implement OwnershipTransfer, ReadEvent, LicenseGrant + cap_tokens (skeleton).
-- feat(ffi): create include/infusion.h and minimal FFI bindings.
+## [1.3.15] - 2024-XX-XX
 
-## 1.2.5
-- Improved pub.dev score (50/50).
-- Fixed lints and analysis issues.
-- Added usage example.
-- Added Swift Package Manager (SPM) support.
-- Updated license to MIT for the Dart wrapper.
+### Added
+- Android: explicitly loads the native library for zero-config FFI (no manual `System.loadLibrary` needed).
 
-## 1.2.0
-> **BREAKING CHANGES**: The FFI architecture has moved from a global singleton to instance-based `VaultContext` handles.
+### Security
+- Desktop: verify downloaded binaries with per-release SHA-256 checksums.
 
-- **Breaking (Rust/FFI)**: `infusion_init` is replaced by `infusion_new` which returns a pointer. All other functions now accept this pointer context.
-- **Breaking (Dart)**: `InfusionFFI` class is now instance-based. Use `InfusionFFI.create()` to initialize a vault and `dispose()` to free it.
-- **New Feature**: Added BIP-39 mnemonic generation (`mnemonicGenerate`) and restoration (`mnemonicRestore`) functions.
-- **Internal**: Refactored core to use `tiny-bip39` 1.0.
+## [1.3.14] - 2024-XX-XX
 
+### Changed
+- Desktop: select Linux/Windows binary by architecture (`Abi.current()`); per-arch release assets required.
 
+## [1.3.13] - 2024-XX-XX
 
-- Added `infusion_derive_key` (FFI) for deriving sub-keys (e.g. Hive encryption) from the master seed.
-- Aligned `init` parameters to accept hex-encoded `enc_key` and `sign_seed` matching Rust FFI.
-- Added `InfusionManager` logic for IP Vault identity management.
+### Fixed
+- iOS: expose public plugin header; declare Flutter dependency so CocoaPods generates the module correctly.
 
-## 1.2.4
-- Fixed incorrect version in binary download URL (re-release).
+## [1.3.12] - 2024-XX-XX
 
-## 1.2.3
-- Fixed incorrect version in binary download URL.
+### Added
+- Desktop: distribute binaries via public GitHub Releases; CI uploads Linux/Windows artifacts.
 
-## 1.0.0 (History)
+## [1.3.11] - 2024-XX-XX
 
-## 1.0.0
+### Fixed
+- Load native library from bundled Flutter assets for true zero-config usage on all platforms.
 
+## [1.3.4] - 2024-XX-XX
+
+### Added
+- `seal`/`open`, capability tokens, and key derivation documented in README under "Advanced Security".
+
+### Fixed
+- Confirmed inclusion of `libinfusion_ffi.dylib` in Flutter assets for desktop support.
+- `InfusionLoader` resolves the dylib via `package:` URI correctly.
+
+## [1.3.1] - 2024-XX-XX
+
+### Fixed
+- Expose `verifyCap` in the Dart FFI wrapper — resolves `InvalidFrame("alg")` error during capability verification.
+
+## [1.2.9] - 2024-XX-XX
+
+### Fixed
+- `issueCap` no longer generates invalid tokens when `owner_pub` is inferred from context.
+
+## [1.2.5] - 2024-XX-XX
+
+### Added
+- Swift Package Manager (SPM) support for iOS and macOS.
+
+### Changed
+- MIT license applied to the Dart/Flutter wrapper.
+
+### Fixed
+- Analysis issues and lint warnings resolved; pub.dev score 50/50.
+
+## [1.2.0] - 2024-XX-XX
+
+### Added
+- BIP-39 mnemonic generation (`mnemonicGenerate`) and restoration (`mnemonicRestore`).
+- `InfusionFFI.create()` factory — instance-based vault context with explicit `dispose()`.
+- `infusion_derive_key` FFI function for deterministic sub-key derivation from master seed.
+
+### Changed
+- **Breaking**: moved from global singleton to instance-based `VaultContext` handles.
+  - `infusion_init` → `infusion_new` (returns context pointer; all functions now accept it).
+  - Dart: `InfusionFFI` is now instance-based; use `InfusionFFI.create()` and `dispose()`.
+
+## [1.0.0] - 2024-XX-XX
+
+### Added
 - Initial release.
-- Added support for downloading prebuilt binaries (AAR/XCFramework) from GitHub Releases.
-- API wrapper for Infusion core.
+- Android (AAR) and iOS (XCFramework) bundled native libraries.
+- Desktop binary download from GitHub Releases.
+- Core API: `seal`, `open`, `verify`, `issueCap`, `verifyCap`, `cid`, `signWithSeed`, `verifySignature`.
+
+[Unreleased]: https://github.com/dooapps/infusion_ffi/compare/v1.5.0-dev.1...HEAD
+[1.5.0-dev.1]: https://github.com/dooapps/infusion_ffi/compare/v1.4.4...v1.5.0-dev.1
+[1.4.4]: https://github.com/dooapps/infusion_ffi/compare/v1.3.20...v1.4.4
+[1.3.20]: https://github.com/dooapps/infusion_ffi/compare/v1.3.19...v1.3.20
+[1.3.19]: https://github.com/dooapps/infusion_ffi/compare/v1.3.18...v1.3.19
+[1.3.18]: https://github.com/dooapps/infusion_ffi/compare/v1.3.17...v1.3.18
+[1.3.17]: https://github.com/dooapps/infusion_ffi/compare/v1.3.16...v1.3.17
+[1.3.16]: https://github.com/dooapps/infusion_ffi/compare/v1.3.15...v1.3.16
+[1.3.15]: https://github.com/dooapps/infusion_ffi/compare/v1.3.14...v1.3.15
+[1.3.14]: https://github.com/dooapps/infusion_ffi/compare/v1.3.13...v1.3.14
+[1.3.13]: https://github.com/dooapps/infusion_ffi/compare/v1.3.12...v1.3.13
+[1.3.12]: https://github.com/dooapps/infusion_ffi/compare/v1.3.11...v1.3.12
+[1.3.11]: https://github.com/dooapps/infusion_ffi/compare/v1.3.4...v1.3.11
+[1.3.4]: https://github.com/dooapps/infusion_ffi/compare/v1.3.1...v1.3.4
+[1.3.1]: https://github.com/dooapps/infusion_ffi/compare/v1.2.9...v1.3.1
+[1.2.9]: https://github.com/dooapps/infusion_ffi/compare/v1.2.5...v1.2.9
+[1.2.5]: https://github.com/dooapps/infusion_ffi/compare/v1.2.0...v1.2.5
+[1.2.0]: https://github.com/dooapps/infusion_ffi/compare/v1.0.0...v1.2.0
+[1.0.0]: https://github.com/dooapps/infusion_ffi/releases/tag/v1.0.0

@@ -206,6 +206,15 @@ typedef _DerivePubD = int Function(
   ffi.Pointer<ffi.Uint8>,
 );
 
+typedef _Sha256C = ffi.Int32 Function(
+  ffi.Pointer<_InfSlice>,
+  ffi.Pointer<ffi.Uint8>,
+);
+typedef _Sha256D = int Function(
+  ffi.Pointer<_InfSlice>,
+  ffi.Pointer<ffi.Uint8>,
+);
+
 class InfusionNative {
   static Future<VaultHandle> newVault(Map<String, Object?> cfg) async {
     final lib = await InfusionLoader.load();
@@ -604,6 +613,23 @@ class InfusionNative {
     } finally {
       pkgffi.calloc.free(sPtr);
       pkgffi.calloc.free(outPub);
+    }
+  }
+
+  static Future<Uint8List> sha256(Uint8List data) async {
+    final lib = await InfusionLoader.load();
+    final f = lib.lookupFunction<_Sha256C, _Sha256D>('infusion_sha256');
+    final outHash = pkgffi.calloc<ffi.Uint8>(32);
+    final sPtr = _allocSlice(data);
+    try {
+      final rc = f(sPtr, outHash);
+      if (rc != 0) {
+        throw StateError(_lastError(lib));
+      }
+      return Uint8List.fromList(outHash.asTypedList(32));
+    } finally {
+      _releaseSlice(sPtr);
+      pkgffi.calloc.free(outHash);
     }
   }
 

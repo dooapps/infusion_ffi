@@ -105,4 +105,8 @@ class InfusionNative {
   static Future<Uint8List> derivePubkey(Uint8List seed32) {
     throw UnsupportedError('InfusionNative is not available on this platform.');
   }
+
+  static Future<Uint8List> sha256(Uint8List data) {
+    throw UnsupportedError('InfusionNative is not available on this platform.');
+  }
 }

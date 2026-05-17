@@ -359,4 +359,19 @@ class InfusionNative {
       });
     });
   }
+
+  static Future<Uint8List> sha256(Uint8List data) async {
+    final runtime = await InfusionWasmRuntime.instance();
+    return runtime.withBytes(data, (dataPtr, dataLen) {
+      return runtime.withAlloc(32, (outPtr) {
+        final rc = runtime.callInt('infusion_wasm_sha256', [
+          dataPtr.toJS,
+          dataLen.toJS,
+          outPtr.toJS,
+        ]);
+        runtime.throwIfError(rc);
+        return runtime.readBytes(outPtr, 32);
+      });
+    });
+  }
 }
