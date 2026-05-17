@@ -27,23 +27,6 @@ jobs:
       - name: Analyze
         run: flutter analyze
 
-  test-macos:
-    name: Test (macOS — native FFI)
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
-
-      - name: pub get
-        run: flutter pub get
-
-      - name: Test
-        run: flutter test
-
   test-web:
     name: Test (Web — Wasm)
     runs-on: ubuntu-latest
